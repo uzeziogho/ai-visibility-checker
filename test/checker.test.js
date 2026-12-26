@@ -27,3 +27,9 @@ test('concurrency limit is respected',async()=>{
   try{const r=await runCheck({business:'Limit Co',website:'limit.co.uk',category:'plumber',location:'Bath',email:'l@example.com'},'limit-ip',{concurrency:6});assert.equal(r.body.answers.length,18);assert.equal(peak,6);}
   finally{global.fetch=realFetch;delete process.env.OPENROUTER_API_KEY;}
 });
+test('demo checks do not use up the daily limits',async()=>{for(let i=0;i<5;i++)assert.equal((await runCheck({business:'Demo Co',website:'demo.co.uk',category:'plumber',location:'Bath',email:'d@example.com'},'demo-ip')).status,200);});
+test('live checks stop at the daily limit',async()=>{
+  const realFetch=global.fetch;process.env.OPENROUTER_API_KEY='test';global.fetch=async()=>({ok:true,json:async()=>({choices:[{message:{content:'ok'}}]})});
+  try{const s=[];for(let i=0;i<4;i++)s.push((await runCheck({business:'Cap Co',website:`cap${i}.co.uk`,category:'plumber',location:'Bath',email:`c${i}@example.com`},'cap-ip')).status);assert.deepEqual(s,[200,200,200,429]);}
+  finally{global.fetch=realFetch;delete process.env.OPENROUTER_API_KEY;}
+});
