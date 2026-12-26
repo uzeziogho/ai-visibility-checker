@@ -1,0 +1,40 @@
+// Draws a report. Used by the checker and by the example page.
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const link = url => /^https?:\/\//i.test(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a>` : esc(url);
+// AI answers arrive as Markdown. This handles the parts they use most; everything is escaped first.
+const format = s => esc(s)
+  .replace(/^#{1,6}\s+(.*)$/gm, '<strong>$1</strong>')
+  .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+  .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+  .replace(/^(\s*)[*-]\s+/gm, '$1• ');
+const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`;
+
+function headline({ business, score }) {
+  const top = score.rivals[0];
+  if (top && top.count > score.mentions) return `AI named ${esc(top.name)} ${times(top.count)}. It named ${esc(business)} ${score.mentions ? times(score.mentions) : 'in none of its answers'}.`;
+  if (!score.mentions) return `AI did not name ${esc(business)} in any answer.`;
+  return `AI named ${esc(business)} ${times(score.mentions)} in ${score.total} answers.`;
+}
+function bars({ business, score }) {
+  const rows = [...score.rivals.map(r => ({ ...r, own: false })), { name: business, count: score.mentions, rate: score.mentionRate, own: true }].sort((a, b) => b.count - a.count);
+  return `<ul class="bars">${rows.map(r => `<li class="${r.own ? 'own' : ''}"><span>${esc(r.name)}</span><span class="track"><i style="width:${r.rate}%"></i></span><span>${r.count} of ${score.total}</span></li>`).join('')}</ul>`;
+}
+const answer = a => `<p class="tags"><span>${esc(a.engine)}</span><span class="${a.mentioned ? 'yes' : 'no'}">${a.mentioned ? 'You were named' : 'You were not named'}</span>${a.cited ? '<span class="yes">Your website was used</span>' : ''}</p><p class="answer">${format(a.answer)}</p>${a.citations.length ? `<p class="fine">${a.citations.map(link).join('<br>')}</p>` : ''}`;
+
+export function renderReport(element, d, cta) {
+  const s = d.score;
+  const labels = { example: 'Example report with made-up names and answers', demo: 'Demo report, not real results', live: 'AI visibility report' };
+  element.innerHTML = `<p class="fine">${labels[d.mode]} · ${esc(d.business)}, ${esc(d.location)} · ${new Date(d.generatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+<div class="summary"><div class="ring" style="--score:${s.visibilityScore}"><p><strong>${s.visibilityScore}</strong><br>out of 100</p></div><div><h1 tabindex="-1">${headline(d)}</h1><p class="lede">We asked ${s.total} times in all. Your website was used as a source ${s.citations ? times(s.citations) : 'in none of the answers'}.</p></div></div>
+${d.warning ? `<p class="warning">${esc(d.warning)}</p>` : ''}
+<section><h2>Who AI names</h2>${bars(d)}</section>
+<section><h2>What to fix first</h2><ol class="fixes">${d.fixes.map(f => `<li>${esc(f)}</li>`).join('')}</ol></section>
+${s.topCitedSources.length ? `<section><h2>Websites AI relied on</h2><p class="tags">${s.topCitedSources.map(x => `<span>${esc(x.domain)}: ${x.count}</span>`).join('')}</p></section>` : ''}
+<section><h2>Every answer</h2>${d.prompts.map((p, i) => {
+    const group = d.answers.filter(a => a.prompt === p);
+    return group.length ? `<details${i ? '' : ' open'}><summary>${esc(p)} <span class="fine">Named you in ${group.filter(a => a.mentioned).length} of ${group.length}</span></summary>${group.map(answer).join('')}</details>` : '';
+  }).join('')}</section>
+<section class="next"><div><h2>${esc(cta.title)}</h2><p>${esc(cta.text)}</p></div><a class="button" href="${esc(cta.href)}">${esc(cta.button)}</a></section>
+<p class="fine">${esc(d.methodology)} The score is 70% how often you are named and 30% how often your website is used.</p>`;
+  element.hidden = false;
+}

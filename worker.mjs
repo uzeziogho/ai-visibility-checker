@@ -1,12 +1,9 @@
 import { DurableObject } from 'cloudflare:workers';
-import checker from './lib/checker.js';
+import routes from './lib/routes.js';
 
-const MAX_BODY = 20000;
 // A Worker can have six requests waiting for a response at once; more would queue and use up their timeout.
 const CONCURRENCY = 6;
 const KEEP_MS = 48 * 60 * 60 * 1000;
-
-const json = (status, body) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
 // Workers run in many short-lived copies, so limits and cached answers live in one durable object.
 export class UsageStore extends DurableObject {
@@ -39,20 +36,14 @@ export class UsageStore extends DurableObject {
 
 export default {
   async fetch(request, env) {
-    if (new URL(request.url).pathname !== '/api/check') return json(404, { ok: false, errors: ['Not found'] });
-    if (request.method !== 'POST') return json(405, { ok: false, errors: ['Method not allowed'] });
-    const raw = await request.text();
-    if (raw.length > MAX_BODY) return json(413, { ok: false, errors: ['Request too large.'] });
-    let input;
-    try { input = JSON.parse(raw || '{}') || {}; } catch { return json(400, { ok: false, errors: ['Invalid request.'] }); }
-    try {
-      const store = env.USAGE_STORE.get(env.USAGE_STORE.idFromName('global'));
-      const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-      const result = await checker.runCheck(input, ip, { store, concurrency: CONCURRENCY });
-      return json(result.status, result.body);
-    } catch (error) {
-      console.error(error);
-      return json(502, { ok: false, errors: ['The AI engines did not respond. Please try again shortly.'] });
-    }
+    const store = env.USAGE_STORE.get(env.USAGE_STORE.idFromName('global'));
+    const result = await routes.route({
+      method: request.method,
+      path: new URL(request.url).pathname,
+      text: request.method === 'POST' ? await request.text() : '',
+      ip: request.headers.get('CF-Connecting-IP') || 'unknown',
+      code: request.headers.get('X-Access-Code') || ''
+    }, { store, concurrency: CONCURRENCY });
+    return result ? new Response(result.body, result) : new Response('Not found', { status: 404 });
   }
 };

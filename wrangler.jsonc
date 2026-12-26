@@ -5,7 +5,7 @@
   "main": "worker.mjs",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  "assets": { "directory": "./public", "run_worker_first": ["/api/*"] },
+  "assets": { "directory": "./public", "run_worker_first": ["/api/*", "/buy/*"] },
   "durable_objects": { "bindings": [{ "name": "USAGE_STORE", "class_name": "UsageStore" }] },
   "exports": { "UsageStore": { "type": "durable-object", "storage": "sqlite" } },
   // Keep variables that were added in the dashboard when a new version deploys.

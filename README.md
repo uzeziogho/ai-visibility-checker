@@ -4,17 +4,22 @@ Working name only; check domain and trademark before public launch.
 
 ## What is built
 
-A deliberately lean, money-first v1:
+Paid first: the page sells a £49 audit, and the checker is the internal tool that produces it.
 
-- Landing page built around one painful question: “Are AI answers recommending you or your competitor?”
-- Free checker: 6 unbranded buyer prompts × ChatGPT, Claude and Gemini = 18 answers.
-- Live mode through one OpenRouter key with native web search, pinned models and provider fallbacks disabled.
-- Clearly labelled demo mode when no API key is present, so the funnel can be reviewed without spend.
-- Mention rate, citation rate, 0–100 visibility score, cited sources, competitor mentions, prioritised fixes and every raw answer.
-- Email capture plus optional lead webhook for Make/Zapier/CRM.
-- Stripe Payment Link CTAs for £29/month founding tracking and a £49 one-off deep report.
-- Cache per business/category/location for 24 hours, honeypot, per-IP/email limits and a daily live-check cap.
-- No database, auth, dashboard, Search Console OAuth or MCP in v1. Those wait for paying customers.
+| Address | Purpose |
+| --- | --- |
+| `/` | Landing page for the £49 audit and £29/month founding places |
+| `/example` | Sample report with made-up answers, labelled as an example |
+| `/buy/audit`, `/buy/founding` | Send people to the Stripe Payment Links, or to `/closed` until they are set |
+| `/check` | Internal checker, protected by `CHECK_ACCESS_CODE`. "Save as PDF" makes the file to send |
+| `/privacy` | Privacy notice |
+
+- Each check sends 6 unbranded customer questions to ChatGPT, Claude and Gemini (18 answers) through one OpenRouter key, with web search on.
+- One more small call lists the businesses named in the answers. Counts always come from the answers themselves, so an invented name cannot appear.
+- Name matching ignores Ltd, punctuation and "&", and accepts a short name ("Oratos" for "Oratos Digital") when the answers use it as a business name.
+- Without a key, `/check` shows demo reports that say so.
+- Answers are cached for 24 hours. There is a daily cap on live checks.
+- `lib/checker.js` runs checks, `lib/routes.js` holds every route, and `public/report.js` draws every report. `worker.mjs` and `server.js` only connect them to Cloudflare and to local Node.
 
 ## Run locally
 
@@ -31,28 +36,28 @@ Without `OPENROUTER_API_KEY`, reports are demo data and say so. For live checks,
 1. Create an OpenRouter account, add a small credit balance, set a hard spend alert, and verify the three pinned model IDs still exist.
 2. Create two Stripe Payment Links:
    - Founding weekly tracking: £29/month subscription.
-   - Deep report: £49 one-off.
-   Collect business name, website, category, town and email in Stripe custom fields.
+   - Audit: £49 one-off.
+   Collect the business name and website, and the trade and town, in custom fields. Limit the founding link to 10 payments.
 3. Deploy to Cloudflare Workers:
    - In the Cloudflare dashboard open Workers & Pages, choose Create application, then GitHub, and pick this repository.
    - Name the Worker `ai-visibility-checker` (it must match `wrangler.jsonc`), leave the build command empty and keep the deploy command `npx wrangler deploy`.
-   - After the first deploy, add the variables from `.env.example` under the Worker's Settings, Variables and Secrets. Add `OPENROUTER_API_KEY` as a Secret. These are runtime variables, not build variables.
+   - After the first deploy, add the variables from `.env.example` under the Worker's Settings, Variables and Secrets. Add `OPENROUTER_API_KEY` and `CHECK_ACCESS_CODE` as Secrets. These are runtime variables, not build variables.
    - Every push to `main` then redeploys. `npm run dev:cloudflare` runs the same Worker locally.
 4. Point a domain at it, set `SITE_URL`, and run one live check on Oratos and one on RealRank. Inspect raw answers and citations before sharing publicly.
 5. Set `LEAD_WEBHOOK_URL` to a Make/Zapier/CRM webhook so every checker lead is saved and followed up. Without it, leads are not persisted.
-6. Add privacy/terms pages and a contact email before taking payment. Confirm VAT/tax treatment for Stripe and API providers.
+6. Check the privacy page, and add terms and a contact email, before taking payment. Confirm VAT/tax treatment for Stripe and API providers.
 
 ## Fulfilment before automation
 
 Do not build accounts yet.
 
-- £49 report: run an expanded manual check (20 prompts × 4 engines), add competitor/source analysis and a 30-day fix plan, deliver as a clean PDF/email within 48 hours.
+- £49 audit: run `/check`, read the answers, save the report as a PDF and email it within 48 hours.
 - £29/month: repeat weekly, send a short email report with score change, competitor movement, new/lost citations and one fix. A spreadsheet plus this engine is enough for the first 10 customers.
 - Automate scheduling, accounts and Search Console only after 10 paying customers or clear retention.
 
 ## Unit economics guardrails
 
-Research estimate: a 10-prompt × 3-engine free check was about $0.33; this v1 uses 6 × 3 to cut cost. Weekly 20 × 4 tracking was estimated around $3.80/customer/month on cheap tiers. Treat both as estimates and read actual OpenRouter usage after the first 20 checks.
+Research estimate: a 10-prompt × 3-engine free check was about $0.33; this version uses 6 × 3 to cut cost, plus one small call to list names. Weekly 20 × 4 tracking was estimated around $3.80/customer/month on cheap tiers. Treat both as estimates and read actual OpenRouter usage after the first 20 checks.
 
 Rules:
 
@@ -60,12 +65,12 @@ Rules:
 - Cheap model tiers only; pin models and disable fallbacks.
 - Keep `MAX_LIVE_CHECKS_DAY` low until conversion is known.
 - Add Cloudflare Turnstile and durable rate limiting (built in on Cloudflare; Upstash/KV elsewhere) before paid ads or a viral launch.
-- If free-check cost exceeds £0.50 or checker→paid conversion is under 2% after 200 qualified checks, tighten the free tier or charge for the full report.
+- When the free teaser opens later: stop it if 200 qualified checks bring no paying customer.
 
 ## 14-day launch plan
 
 Days 1–2: deploy, live-test, create Stripe links, privacy/terms, lead webhook.
-Days 3–5: run checks for 30 local businesses with visible competitors. Send each owner their score, one raw answer naming a rival, and the free-check link. Do not mass-spam; personalise every message.
+Days 3–5: run checks for 30 local businesses with visible competitors. Send each owner their score, one raw answer naming a rival, and the link to the page. Do not mass-spam; personalise every message.
 Days 6–8: post the Oratos and RealRank results publicly, including methodology and what you fixed. Share in indie/local business communities where self-promotion is allowed.
 Days 9–11: offer 10 founding places at £29/month and five £49 reports. Follow up every checker lead within one working day.
 Days 12–14: publish one anonymised before/after or competitor teardown with permission. Decide from payments, not compliments.
