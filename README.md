@@ -33,7 +33,11 @@ Without `OPENROUTER_API_KEY`, reports are demo data and say so. For live checks,
    - Founding weekly tracking: £29/month subscription.
    - Deep report: £49 one-off.
    Collect business name, website, category, town and email in Stripe custom fields.
-3. Deploy this folder to Vercel. Add every variable from `.env.example`.
+3. Deploy to Cloudflare Workers:
+   - In the Cloudflare dashboard open Workers & Pages, choose Create application, then GitHub, and pick this repository.
+   - Name the Worker `ai-visibility-checker` (it must match `wrangler.jsonc`), leave the build command empty and keep the deploy command `npx wrangler deploy`.
+   - After the first deploy, add the variables from `.env.example` under the Worker's Settings, Variables and Secrets. Add `OPENROUTER_API_KEY` as a Secret. These are runtime variables, not build variables.
+   - Every push to `main` then redeploys. `npm run dev:cloudflare` runs the same Worker locally.
 4. Point a domain at it, set `SITE_URL`, and run one live check on Oratos and one on RealRank. Inspect raw answers and citations before sharing publicly.
 5. Set `LEAD_WEBHOOK_URL` to a Make/Zapier/CRM webhook so every checker lead is saved and followed up. Without it, leads are not persisted.
 6. Add privacy/terms pages and a contact email before taking payment. Confirm VAT/tax treatment for Stripe and API providers.
@@ -55,7 +59,7 @@ Rules:
 - Weekly, never daily, at £29.
 - Cheap model tiers only; pin models and disable fallbacks.
 - Keep `MAX_LIVE_CHECKS_DAY` low until conversion is known.
-- Add Cloudflare Turnstile and durable rate limiting (Upstash/KV) before paid ads or a viral launch.
+- Add Cloudflare Turnstile and durable rate limiting (built in on Cloudflare; Upstash/KV elsewhere) before paid ads or a viral launch.
 - If free-check cost exceeds £0.50 or checker→paid conversion is under 2% after 200 qualified checks, tighten the free tier or charge for the full report.
 
 ## 14-day launch plan

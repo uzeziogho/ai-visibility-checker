@@ -18,6 +18,12 @@ test('live check survives failed answers, re-scores cached ones and saves each l
     failGemini=false;const full=await runCheck(input,'live-ip');assert.equal(full.body.score.total,18);assert.equal(full.body.warning,'');
     const before=calls,again=await runCheck({...input,email:'b@example.com',competitors:['Rival Two']},'other-ip');
     assert.equal(calls,before);assert.equal(again.body.cached,true);assert.equal(again.body.score.competitors[0].count,18);
-    await runCheck({...input,email:'b@example.com'},'other-ip');assert.deepEqual(leads,['a@example.com','a@example.com','b@example.com']);
+    await runCheck({...input,email:'b@example.com'},'other-ip');assert.deepEqual(leads,['a@example.com','b@example.com']);
   }finally{global.fetch=realFetch;console.error=realError;delete process.env.OPENROUTER_API_KEY;delete process.env.LEAD_WEBHOOK_URL;}
+});
+test('concurrency limit is respected',async()=>{
+  const realFetch=global.fetch;let active=0,peak=0;process.env.OPENROUTER_API_KEY='test';
+  global.fetch=async()=>{peak=Math.max(peak,++active);await new Promise(r=>setTimeout(r,2));active--;return {ok:true,json:async()=>({choices:[{message:{content:'ok'}}]})};};
+  try{const r=await runCheck({business:'Limit Co',website:'limit.co.uk',category:'plumber',location:'Bath',email:'l@example.com'},'limit-ip',{concurrency:6});assert.equal(r.body.answers.length,18);assert.equal(peak,6);}
+  finally{global.fetch=realFetch;delete process.env.OPENROUTER_API_KEY;}
 });
