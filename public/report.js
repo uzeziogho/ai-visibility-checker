@@ -25,7 +25,7 @@ export function renderReport(element, d, cta) {
   const s = d.score;
   const labels = { example: 'Example report with made-up names and answers', demo: 'Demo report, not real results', live: 'AI visibility report' };
   element.innerHTML = `<p class="fine">${labels[d.mode]} · ${esc(d.business)}, ${esc(d.location)} · ${new Date(d.generatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-<div class="summary"><div class="ring" style="--score:${s.visibilityScore}"><p><strong>${s.visibilityScore}</strong><br>out of 100</p></div><div><h1 tabindex="-1">${headline(d)}</h1><p class="lede">We asked ${s.total} times in all. Your website was used as a source ${s.citations ? times(s.citations) : 'in none of the answers'}.</p></div></div>
+<div class="summary"><p class="score"><strong>${s.visibilityScore}</strong> out of 100</p><div><h1 tabindex="-1">${headline(d)}</h1><p class="lede">We asked ${s.total} times in all. Your website was used as a source ${s.citations ? times(s.citations) : 'in none of the answers'}.</p></div></div>
 ${d.warning ? `<p class="warning">${esc(d.warning)}</p>` : ''}
 <section><h2>Who AI names</h2>${bars(d)}</section>
 <section><h2>What to fix first</h2><ol class="fixes">${d.fixes.map(f => `<li>${esc(f)}</li>`).join('')}</ol></section>
@@ -34,7 +34,7 @@ ${s.topCitedSources.length ? `<section><h2>Websites AI relied on</h2><p class="t
     const group = d.answers.filter(a => a.prompt === p);
     return group.length ? `<details${i ? '' : ' open'}><summary>${esc(p)} <span class="fine">Named you in ${group.filter(a => a.mentioned).length} of ${group.length}</span></summary>${group.map(answer).join('')}</details>` : '';
   }).join('')}</section>
-<section class="next"><div><h2>${esc(cta.title)}</h2><p>${esc(cta.text)}</p></div><a class="button" href="${esc(cta.href)}">${esc(cta.button)}</a></section>
+<section class="next dark"><div><h2>${esc(cta.title)}</h2><p>${esc(cta.text)}</p></div><a class="button" href="${esc(cta.href)}">${esc(cta.button)}</a></section>
 <p class="fine">${esc(d.methodology)} The score is 70% how often you are named and 30% how often your website is used.</p>`;
   element.hidden = false;
 }

@@ -1,4 +1,4 @@
-# Mentioned — AI Visibility Checker MVP
+# Vicugna: AI visibility checker
 
 Working name only; check domain and trademark before public launch.
 
