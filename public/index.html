@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Visibility Checker — Are ChatGPT and Google AI recommending you?</title>
+<meta name="description" content="Free check: see whether ChatGPT, Claude and Gemini mention and cite your business for local buyer questions, who they recommend instead, and what to fix first.">
+<meta property="og:title" content="Are AI answers recommending you — or your competitor?">
+<meta property="og:description" content="Run a free AI visibility check for your business.">
+<link rel="stylesheet" href="/styles.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AI Visibility Checker","applicationCategory":"BusinessApplication","offers":{"@type":"Offer","price":"29","priceCurrency":"GBP"}}</script>
+</head>
+<body>
+<header><a class="brand" href="/">Mentioned<span>.</span></a><a class="smallbtn" href="#pricing">Founding plan £29/mo</a></header>
+<main>
+<section class="hero">
+<div>
+<p class="eyebrow">Free AI visibility check</p>
+<h1>Are ChatGPT and Google AI recommending you — or your competitor?</h1>
+<p class="lede">We ask the questions your customers ask, without naming your business. Then we show whether AI mentions you, cites your website, who wins instead, and the fixes most likely to change it.</p>
+<ul class="ticks"><li>6 unbranded buyer prompts</li><li>ChatGPT, Claude and Gemini</li><li>Raw answers shown — no black-box score</li></ul>
+</div>
+<form id="checker" class="card">
+<h2>Run your free check</h2>
+<label>Business name<input name="business" required autocomplete="organization" placeholder="e.g. Smith Plumbing"></label>
+<label>Website<input name="website" required inputmode="url" placeholder="smithplumbing.co.uk"></label>
+<div class="grid"><label>What you do<input name="category" required placeholder="plumber"></label><label>Town / area<input name="location" required placeholder="Gloucester"></label></div>
+<label>Competitors <span>(optional, comma separated)</span><input name="competitors" placeholder="Rival One, Rival Two"></label>
+<label>Email for the full report<input name="email" type="email" required autocomplete="email" placeholder="you@business.co.uk"></label>
+<label class="hp">Company website<input name="companyWebsite" tabindex="-1" autocomplete="off"></label>
+<button id="submit">Check my AI visibility</button>
+<p class="fine">One free check per business per day. We use your email to send the report and relevant follow-up. No guaranteed rankings or mentions.</p>
+<p id="error" role="alert"></p>
+</form>
+</section>
+<section id="results" hidden></section>
+<section class="how">
+<h2>Why this matters now</h2>
+<div class="cards">
+<article><strong>Clicks are disappearing</strong><p>AI answers increasingly satisfy the search before a website visit. Being named inside the answer is becoming the new first page.</p></article>
+<article><strong>Rankings do not tell you</strong><p>You can rank in Google and still be invisible when ChatGPT or Gemini recommends a competitor.</p></article>
+<article><strong>Proof beats promises</strong><p>Every score links back to the exact prompt, answer and cited sources, so you can judge it yourself.</p></article>
+</div>
+</section>
+<section id="pricing" class="pricing">
+<div><p class="eyebrow">Founding customers</p><h2>Weekly tracking for £29/month</h2><p>20 buyer prompts across four AI engines every week, competitor movement, citation changes and one prioritised fix in plain English. Built for local and indie businesses, not enterprise dashboards.</p><p class="fine">Cancel anytime. Founding price held while you stay subscribed.</p></div>
+<div class="price"><span>£29</span>/month<a id="foundingCta" class="button" href="#checker">Start with the free check</a><a id="reportCta" class="link" href="#checker">Or get a one-off deep report — £49</a></div>
+</section>
+<section class="faq"><h2>Questions</h2>
+<details><summary>Is this exactly what every customer sees?</summary><p>No. AI answers vary by person, place, model and time. We run a dated, repeatable sample through official APIs with web search on and show the raw answers. That is evidence, not a guarantee.</p></details>
+<details><summary>Why are the prompts unbranded?</summary><p>Asking “Is my business good?” rigs the test. We ask “Best plumber in Gloucester?” because that is how a new customer discovers you.</p></details>
+<details><summary>What happens after the free check?</summary><p>You get the score, competitors and fixes. The founding plan repeats a larger check weekly so you can see whether changes move mentions and citations.</p></details>
+</section>
+</main>
+<footer>Built by Oratos Digital. Methodology shown with every report.</footer>
+<script src="/app.js" defer></script>
+</body></html>

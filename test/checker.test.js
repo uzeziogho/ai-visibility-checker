@@ -1,0 +1,23 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const {validate,promptsFor,mentioned,scoreAnswers,runCheck}=require('../lib/checker');
+test('validates and normalises input',()=>{const {data,errors}=validate({business:'Smith Plumbing',website:'www.smith.co.uk',category:'plumber',location:'Gloucester',email:'A@B.CO.UK'});assert.deepEqual(errors,[]);assert.equal(data.domain,'smith.co.uk');});
+test('prompts never name the business',()=>{assert.ok(promptsFor({category:'plumber',location:'Gloucester'}).every(p=>!p.includes('Smith')));});
+test('mention matching handles names and domains',()=>{assert.equal(mentioned('Try Smith Plumbing today','Smith Plumbing','smith.co.uk'),true);assert.equal(mentioned('Try someone else','Smith Plumbing','smith.co.uk'),false);});
+test('scores mentions and citations',()=>{const s=scoreAnswers({business:'Smith',domain:'smith.co.uk',competitors:['Rival']},[{answer:'Smith',citations:['https://smith.co.uk'],mentioned:true,cited:true},{answer:'Rival',citations:['https://rival.co.uk'],mentioned:false,cited:false}]);assert.equal(s.visibilityScore,50);assert.equal(s.competitors[0].count,1);});
+test('demo check returns a complete report',async()=>{delete process.env.OPENROUTER_API_KEY;const r=await runCheck({business:'Smith Plumbing',website:'smith.co.uk',category:'plumber',location:'Gloucester',email:'test@example.com',competitors:['Rival One']},'test-ip');assert.equal(r.status,200);assert.equal(r.body.mode,'demo');assert.equal(r.body.answers.length,18);assert.ok(r.body.fixes.length>=3);});
+test('a multi-word competitor is only counted when it is named',()=>{const s=scoreAnswers({business:'Smith',domain:'smith.co.uk',competitors:['Rival One']},[{answer:'Try Rival One',citations:[],mentioned:false,cited:false},{answer:'Try someone else',citations:[],mentioned:false,cited:false}]);assert.equal(s.competitors[0].count,1);});
+test('live check survives failed answers, re-scores cached ones and saves each lead once',async()=>{
+  const realFetch=global.fetch,realError=console.error;const leads=[];let calls=0,failGemini=true;
+  process.env.OPENROUTER_API_KEY='test';process.env.LEAD_WEBHOOK_URL='https://hook.test/';console.error=()=>{};
+  global.fetch=async(url,opts)=>{const b=JSON.parse(opts.body);if(url==='https://hook.test/'){leads.push(b.email);return {ok:true};}
+    calls++;if(failGemini&&b.model.startsWith('google/'))return {ok:false,status:500,json:async()=>({})};
+    return {ok:true,json:async()=>({choices:[{message:{content:'Try Rival Two'}}]})};};
+  const input={business:'Live Co',website:'live.co.uk',category:'plumber',location:'Bath',email:'a@example.com',competitors:['Rival One']};
+  try{
+    const partial=await runCheck(input,'live-ip');assert.equal(partial.status,200);assert.equal(partial.body.score.total,12);assert.match(partial.body.warning,/6 of 18.*Gemini/);
+    failGemini=false;const full=await runCheck(input,'live-ip');assert.equal(full.body.score.total,18);assert.equal(full.body.warning,'');
+    const before=calls,again=await runCheck({...input,email:'b@example.com',competitors:['Rival Two']},'other-ip');
+    assert.equal(calls,before);assert.equal(again.body.cached,true);assert.equal(again.body.score.competitors[0].count,18);
+    await runCheck({...input,email:'b@example.com'},'other-ip');assert.deepEqual(leads,['a@example.com','a@example.com','b@example.com']);
+  }finally{global.fetch=realFetch;console.error=realError;delete process.env.OPENROUTER_API_KEY;delete process.env.LEAD_WEBHOOK_URL;}
+});
