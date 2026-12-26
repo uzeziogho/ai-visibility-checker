@@ -33,3 +33,9 @@ test('live checks stop at the daily limit',async()=>{
   try{const s=[];for(let i=0;i<4;i++)s.push((await runCheck({business:'Cap Co',website:`cap${i}.co.uk`,category:'plumber',location:'Bath',email:`c${i}@example.com`},'cap-ip')).status);assert.deepEqual(s,[200,200,200,429]);}
   finally{global.fetch=realFetch;delete process.env.OPENROUTER_API_KEY;}
 });
+test('a mostly failed check reports safe reasons only',async()=>{
+  const realFetch=global.fetch,realError=console.error;process.env.OPENROUTER_API_KEY='test';console.error=()=>{};
+  global.fetch=async(u,o)=>{const m=JSON.parse(o.body).model;return m.startsWith('openai/')?{ok:true,status:200,json:async()=>({choices:[{finish_reason:'length',message:{content:''}}]})}:m.startsWith('google/')?{ok:true,status:200,json:async()=>({error:{code:429,message:'private detail'}})}:{ok:false,status:402,json:async()=>({error:{message:'private detail'}})};};
+  try{const r=await runCheck({business:'Fail Co',website:'fail.co.uk',category:'plumber',location:'Bath',email:'f@example.com'},'fail-ip');assert.equal(r.status,502);assert.deepEqual(r.body.reasons.sort(),['ChatGPT: empty-length','Claude: 402','Gemini: 429']);assert.ok(!JSON.stringify(r.body).includes('private'));}
+  finally{global.fetch=realFetch;console.error=realError;delete process.env.OPENROUTER_API_KEY;}
+});
