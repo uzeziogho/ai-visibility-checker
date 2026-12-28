@@ -14,10 +14,10 @@ Paid first: the page sells a £49 audit, and the checker is the internal tool th
 | `/check` | Internal checker, locked until `CHECK_ACCESS_CODE` is set, then asks for it. "Save as PDF" makes the file to send |
 | `/privacy` | Privacy notice |
 
-- Each check sends 6 unbranded customer questions to ChatGPT, Claude and Gemini (18 answers) through one OpenRouter key, with web search on.
-- One more small call lists the businesses named in the answers. Counts always come from the answers themselves, so an invented name cannot appear.
+- Each check sends 6 unbranded customer questions to ChatGPT, Claude and Gemini (18 answers), with web search on. Treg asks first (through DataForSEO). Any question Treg can't answer goes to OpenRouter instead, with the same model. Each answer's `via` in the API reply says which one was used.
+- One more small OpenRouter call lists the businesses named in the answers. Treg can't do this one, because its AI tools take 500 characters at most. Counts always come from the answers themselves, so an invented name cannot appear.
 - Name matching ignores Ltd, punctuation and "&", and accepts a short name ("Oratos" for "Oratos Digital") when the answers use it as a business name.
-- Without a key, `/check` shows demo reports that say so.
+- Without either key, `/check` shows demo reports that say so.
 - Answers are cached for 24 hours. There is a daily cap on live checks.
 - `lib/checker.js` runs checks, `lib/routes.js` holds every route, and `public/report.js` draws every report. `worker.mjs` and `server.js` only connect them to Cloudflare and to local Node.
 
@@ -29,11 +29,11 @@ npm start
 # http://localhost:3000
 ```
 
-Without `OPENROUTER_API_KEY`, reports are demo data and say so. For live checks, copy `.env.example` values into your hosting environment. Never commit the key.
+Without `TREG_TOKEN` or `OPENROUTER_API_KEY`, reports are demo data and say so. For live checks, copy `.env.example` values into your hosting environment. Never commit the keys.
 
 ## Deploy in under an hour
 
-1. Create an OpenRouter account, add a small credit balance, set a hard spend alert, and verify the three pinned model IDs still exist.
+1. Add credit to a [Treg](https://treg.to) team and an OpenRouter account, set a hard spend alert on OpenRouter, and verify the three pinned model IDs still exist.
 2. Create two Stripe Payment Links:
    - Founding weekly tracking: £29/month subscription.
    - Audit: £49 one-off.
@@ -41,7 +41,7 @@ Without `OPENROUTER_API_KEY`, reports are demo data and say so. For live checks,
 3. Deploy to Cloudflare Workers:
    - In the Cloudflare dashboard open Workers & Pages, choose Create application, then GitHub, and pick this repository.
    - Name the Worker `ai-visibility-checker` (it must match `wrangler.jsonc`), leave the build command empty and keep the deploy command `npx wrangler deploy`.
-   - After the first deploy, add the variables from `.env.example` under the Worker's Settings, Variables and Secrets. Add `OPENROUTER_API_KEY` and `CHECK_ACCESS_CODE` as Secrets. These are runtime variables, not build variables.
+   - After the first deploy, add the variables from `.env.example` under the Worker's Settings, Variables and Secrets. Add `TREG_TOKEN`, `OPENROUTER_API_KEY` and `CHECK_ACCESS_CODE` as Secrets. These are runtime variables, not build variables.
    - Every push to `main` then redeploys. `npm run dev:cloudflare` runs the same Worker locally.
 4. Point a domain at it, set `SITE_URL`, and run one live check on Oratos and one on RealRank. Inspect raw answers and citations before sharing publicly.
 5. Set `LEAD_WEBHOOK_URL` to a Make/Zapier/CRM webhook so every checker lead is saved and followed up. Without it, leads are not persisted.
@@ -57,12 +57,12 @@ Do not build accounts yet.
 
 ## Unit economics guardrails
 
-Research estimate: a 10-prompt × 3-engine free check was about $0.33; this version uses 6 × 3 to cut cost, plus one small call to list names. The first real check cost about $0.37 (28 December 2026). Weekly 20 × 4 tracking was estimated around $3.80/customer/month on cheap tiers. Treat both as estimates and read actual OpenRouter usage after the first 20 checks.
+Research estimate: a 10-prompt × 3-engine free check was about $0.33; this version uses 6 × 3 to cut cost, plus one small call to list names. The first real check cost about $0.37 on OpenRouter (28 December 2026). On Treg, one question to all three AIs cost $0.065 the same day, so expect about $0.39 a check. Each Treg call is capped at $0.10. Weekly 20 × 4 tracking was estimated around $3.80/customer/month on cheap tiers. Treat both as estimates and read actual Treg and OpenRouter usage after the first 20 checks.
 
 Rules:
 
 - Weekly, never daily, at £29.
-- Cheap model tiers only; pin models and disable fallbacks.
+- Cheap model tiers only; pin models and never fall back to a different one.
 - Keep `MAX_LIVE_CHECKS_DAY` low until conversion is known.
 - Add Cloudflare Turnstile and durable rate limiting (built in on Cloudflare; Upstash/KV elsewhere) before paid ads or a viral launch.
 - When the free teaser opens later: stop it if 200 qualified checks bring no paying customer.

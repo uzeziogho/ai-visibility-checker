@@ -122,3 +122,42 @@ test('a live report hides redirect links and never advises getting listed on a r
   }finally{global.fetch=realFetch;console.warn=realWarn;delete process.env.OPENROUTER_API_KEY;}
 });
 test('live checks are locked until an access code is set',async()=>{process.env.OPENROUTER_API_KEY='test';try{assert.equal((await route({method:'POST',path:'/api/check',text:'{}',ip:'x',code:''},{store:memoryStore()})).status,503);}finally{delete process.env.OPENROUTER_API_KEY;}});
+// A reply in the shape Treg returned for a real question on 28 December 2026.
+const tregReply=(text,annotations=null)=>({ok:true,status:200,json:async()=>({status_code:20000,tasks:[{status_code:20000,cost:0.01,result:[{model_name:'m',items:[{type:'reasoning',sections:[{text:'hidden thoughts'}]},{type:'message',sections:[{text:'I will search.',annotations:null}]},{type:'message',sections:[{text,annotations},{text:' today.',annotations:null}]}]}]}]})});
+async function withProviders(keys,fetcher,fn){
+  const realFetch=global.fetch,realError=console.error,logs=[];Object.assign(process.env,keys);console.error=m=>logs.push(m);
+  const calls=[];global.fetch=async(url,o)=>{const call={url,headers:o.headers,body:JSON.parse(o.body)};calls.push(call);return fetcher(call);};
+  try{await fn(calls,logs);}finally{global.fetch=realFetch;console.error=realError;for(const k of Object.keys(keys))delete process.env[k];}
+}
+const both={TREG_TOKEN:'treg-secret',OPENROUTER_API_KEY:'or-secret'},isTreg=c=>c.url.startsWith('https://treg.to/');
+const treg=(site)=>({business:'Treg Co',website:site,category:'plumber',location:'Bath',email:'t@example.com'});
+test('Treg answers first, and OpenRouter only lists the names',()=>withProviders(both,c=>isTreg(c)?tregReply('Try Treg Co',[{title:'treg1.co.uk',url:'https://vertexaisearch.cloud.google.com/grounding-api-redirect/a',direct_url:'https://treg1.co.uk/about'}]):reply('{"names":["Treg Co"]}'),async calls=>{
+  const {status,body}=await runCheck(treg('treg1.co.uk'),'t1',{trusted:true});
+  assert.equal(status,200);assert.equal(body.warning,'');assert.ok(body.answers.every(a=>a.via==='treg'));
+  assert.equal(body.answers[0].answer,'I will search.\n\nTry Treg Co today.');
+  assert.equal(body.score.citationRate,100);assert.ok(!JSON.stringify(body).includes('vertexaisearch'));
+  const asked=calls.filter(isTreg),others=calls.filter(c=>!isTreg(c));
+  assert.equal(asked.length,18);assert.equal(others.length,1);assert.ok(isNames(others[0].body));
+  assert.deepEqual([...new Set(asked.map(c=>`${c.url.match(/optimization-(.+)-llm/)[1]} ${c.body[0].model_name}`))],['chat-gpt gpt-6-luna','claude claude-haiku-4-5','gemini gemini-3.5-flash-lite']);
+  assert.ok(asked.every(c=>c.headers['X-Treg-Token']==='treg-secret'&&c.headers['X-Treg-Route-Max-Cost']&&c.body.length===1&&!JSON.stringify(c.body).includes('Treg Co')));
+  assert.ok(calls.every(c=>!JSON.stringify(c.body).includes('secret')));assert.ok(others.every(c=>!JSON.stringify(c.headers).includes('treg-secret')));
+}));
+for(const [name,broken] of [['has no credit',{ok:false,status:402,json:async()=>({detail:{error:'no funds'}})}],['reports an error inside a 200',{ok:true,status:200,json:async()=>({tasks:[{status_code:40501,status_message:'Invalid Field'}]})}],['returns nothing',{ok:true,status:200,json:async()=>({tasks:[{status_code:20000,result:[{items:[]}]}]})}],['is unreachable',null]])
+  test(`OpenRouter answers when Treg ${name}`,()=>withProviders(both,c=>{if(isTreg(c)){if(!broken)throw new TypeError('fetch failed');return broken;}return reply(isNames(c.body)?'{"names":[]}':'Try Rival');},async(calls,logs)=>{
+    const {status,body}=await runCheck(treg(`fall${name.length}.co.uk`),'t2',{trusted:true});
+    assert.equal(status,200);assert.equal(body.warning,'');assert.equal(body.answers.length,18);assert.ok(body.answers.every(a=>a.via==='openrouter'));
+    assert.equal(logs.length,18);assert.ok(logs.every(l=>l.includes('failed on treg')&&!l.includes('secret')));
+  }));
+test('only the questions Treg fails go to OpenRouter',()=>withProviders(both,c=>isTreg(c)?(c.url.includes('claude')?{ok:false,status:503,json:async()=>({})}:tregReply('ok')):reply(isNames(c.body)?'{"names":[]}':'ok'),async calls=>{
+  const {body}=await runCheck(treg('mixed.co.uk'),'t3',{trusted:true});
+  assert.deepEqual([...new Set(body.answers.map(a=>`${a.engine} ${a.via}`))].sort(),['ChatGPT treg','Claude openrouter','Gemini treg']);assert.equal(calls.length,18+6+1);
+}));
+test('when both providers fail the reasons name both codes and nothing private',()=>withProviders(both,c=>({ok:false,status:isTreg(c)?402:401,json:async()=>({error:{message:'private'},detail:'private'})}),async()=>{
+  const {status,body}=await runCheck(treg('bothfail.co.uk'),'t4',{trusted:true});
+  assert.equal(status,502);assert.ok(body.reasons.includes('ChatGPT: 402, then 401'));assert.ok(!JSON.stringify(body).includes('private'));
+}));
+test('with only a Treg token checks run, are locked without an access code, and warn about names',()=>withProviders({TREG_TOKEN:'treg-secret'},()=>tregReply('ok'),async calls=>{
+  assert.equal((await route({method:'POST',path:'/api/check',text:'{}',ip:'x',code:''},{store:memoryStore()})).status,503);
+  const {body}=await runCheck(treg('tregonly.co.uk'),'t5',{trusted:true});
+  assert.equal(body.mode,'live');assert.match(body.warning,/Rival names/);assert.ok(calls.every(isTreg));
+}));
