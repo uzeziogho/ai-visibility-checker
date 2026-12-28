@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const {validate,promptsFor,mentioned,scoreAnswers,runCheck,exampleReport,memoryStore}=require('../lib/checker');
+const {validate,promptsFor,mentioned,citationsFrom,scoreAnswers,runCheck,exampleReport,memoryStore}=require('../lib/checker');
 const {route}=require('../lib/routes');
 // The call that lists business names is the only one that asks for JSON.
 const isNames=b=>b.response_format?.type==='json_object';
@@ -95,3 +95,30 @@ test('the access code protects checks, skips per-person limits and cannot be gue
   }finally{global.fetch=realFetch;delete process.env.OPENROUTER_API_KEY;delete process.env.CHECK_ACCESS_CODE;}
 });
 test('bad request bodies are refused',async()=>{const post=text=>route({method:'POST',path:'/api/check',text,ip:'x',code:''},{});assert.equal((await post('{')).status,400);assert.equal((await post('x'.repeat(20001))).status,413);});
+test('a one-word rival is not counted when it is an ordinary word',()=>{
+  const answers=['Start with **Found**.','On the Google-review figures I found, Bird Marketing is strong.','ROAST is good','I like Roast'].map(answer=>({answer,citations:[]}));
+  assert.deepEqual(scoreAnswers(oratos,answers,['Found','ROAST']).rivals.map(r=>[r.name,r.count]),[['ROAST',2],['Found',1]]);
+  assert.equal(mentioned('the figures I found',{business:'Found',domain:'fnd.co.uk'}),false);
+});
+test('rivals that tie with the fifth are all shown',()=>{const names=['Aaa Co','Bbb Co','Ccc Co','Ddd Co','Eee Co','Fff Co','Ggg Co'];const s=scoreAnswers(oratos,[{answer:names.join(', '),citations:[]},{answer:names.slice(0,3).join(', '),citations:[]}],names);assert.equal(s.rivals.length,7);});
+test('Gemini redirect links become the real website when the title gives it',()=>{
+  const realWarn=console.warn;console.warn=()=>{};const hidden='https://vertexaisearch.cloud.google.com/grounding-api-redirect/abc';
+  try{const from=title=>citationsFrom({content:'',annotations:[{url_citation:{url:hidden,title}}]});
+    assert.deepEqual(from('oratosdigital.co.uk'),['https://oratosdigital.co.uk/']);assert.deepEqual(from('Best agencies in London'),[hidden]);
+  }finally{console.warn=realWarn;}
+});
+test('hidden sources are left out of the citation rate',()=>{
+  const s=scoreAnswers(oratos,[{answer:'x',citations:[],cited:true,mentioned:true},{answer:'y',citations:[],sourcesHidden:true}]);
+  assert.equal(s.citationRate,100);assert.equal(s.sourcesKnown,1);assert.equal(s.visibilityScore,65);
+});
+test('a live report hides redirect links and never advises getting listed on a rival site',async()=>{
+  const realFetch=global.fetch,realWarn=console.warn;process.env.OPENROUTER_API_KEY='test';console.warn=()=>{};
+  global.fetch=async(u,o)=>{const b=JSON.parse(o.body);if(isNames(b))return reply('{"names":["Found","Passion Digital","Bird Marketing"]}');
+    const urls=b.model.startsWith('google/')?['https://vertexaisearch.cloud.google.com/grounding-api-redirect/abc']:['https://found.co.uk/','https://passion.digital/','https://bird.co.uk/','https://clutch.co/x'];
+    return {ok:true,status:200,json:async()=>({choices:[{message:{content:'Try Found',annotations:urls.map(url=>({url_citation:{url,title:''}}))}}]})};};
+  try{const {body}=await runCheck({business:'Src Co',website:'src.co.uk',category:'agency',location:'Bath',email:'s@example.com'},'src-ip');
+    assert.ok(!JSON.stringify(body).includes('vertexaisearch'));assert.equal(body.score.sourcesKnown,12);assert.match(body.warning,/Gemini did not show/);
+    const listed=body.fixes.find(f=>f.startsWith('Get listed'));assert.match(listed,/clutch\.co/);assert.doesNotMatch(listed,/found|passion|bird/);
+  }finally{global.fetch=realFetch;console.warn=realWarn;delete process.env.OPENROUTER_API_KEY;}
+});
+test('live checks are locked until an access code is set',async()=>{process.env.OPENROUTER_API_KEY='test';try{assert.equal((await route({method:'POST',path:'/api/check',text:'{}',ip:'x',code:''},{store:memoryStore()})).status,503);}finally{delete process.env.OPENROUTER_API_KEY;}});

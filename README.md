@@ -11,7 +11,7 @@ Paid first: the page sells a £49 audit, and the checker is the internal tool th
 | `/` | Landing page for the £49 audit and £29/month founding places |
 | `/example` | Sample report with made-up answers, labelled as an example |
 | `/buy/audit`, `/buy/founding` | Send people to the Stripe Payment Links, or to `/closed` until they are set |
-| `/check` | Internal checker, protected by `CHECK_ACCESS_CODE`. "Save as PDF" makes the file to send |
+| `/check` | Internal checker, locked until `CHECK_ACCESS_CODE` is set, then asks for it. "Save as PDF" makes the file to send |
 | `/privacy` | Privacy notice |
 
 - Each check sends 6 unbranded customer questions to ChatGPT, Claude and Gemini (18 answers) through one OpenRouter key, with web search on.
@@ -57,7 +57,7 @@ Do not build accounts yet.
 
 ## Unit economics guardrails
 
-Research estimate: a 10-prompt × 3-engine free check was about $0.33; this version uses 6 × 3 to cut cost, plus one small call to list names. Weekly 20 × 4 tracking was estimated around $3.80/customer/month on cheap tiers. Treat both as estimates and read actual OpenRouter usage after the first 20 checks.
+Research estimate: a 10-prompt × 3-engine free check was about $0.33; this version uses 6 × 3 to cut cost, plus one small call to list names. The first real check cost about $0.37 (28 December 2026). Weekly 20 × 4 tracking was estimated around $3.80/customer/month on cheap tiers. Treat both as estimates and read actual OpenRouter usage after the first 20 checks.
 
 Rules:
 
