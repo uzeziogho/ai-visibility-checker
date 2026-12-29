@@ -124,9 +124,11 @@ test('a live report hides redirect links and never advises getting listed on a r
 test('live checks are locked until an access code is set',async()=>{process.env.OPENROUTER_API_KEY='test';try{assert.equal((await route({method:'POST',path:'/api/check',text:'{}',ip:'x',code:''},{store:memoryStore()})).status,503);}finally{delete process.env.OPENROUTER_API_KEY;}});
 // A reply in the shape Treg returned for a real question on 28 December 2026.
 const tregReply=(text,annotations=null)=>({ok:true,status:200,json:async()=>({status_code:20000,tasks:[{status_code:20000,cost:0.01,result:[{model_name:'m',items:[{type:'reasoning',sections:[{text:'hidden thoughts'}]},{type:'message',sections:[{text:'I will search.',annotations:null}]},{type:'message',sections:[{text,annotations},{text:' today.',annotations:null}]}]}]}]})});
-async function withProviders(keys,fetcher,fn){
-  const realFetch=global.fetch,realError=console.error,logs=[];Object.assign(process.env,keys);console.error=m=>logs.push(m);
-  const calls=[];global.fetch=async(url,o)=>{const call={url,headers:o.headers,body:JSON.parse(o.body)};calls.push(call);return fetcher(call);};
+// `app` answers the ChatGPT and Gemini app tools. Without it they are down, so the API is asked.
+const isApp=c=>c.url.includes('/call/cloro.'),down=()=>({ok:false,status:502,json:async()=>({})});
+async function withProviders(keys,fetcher,fn,app){
+  const realFetch=global.fetch,realError=console.error,logs=[];Object.assign(process.env,keys);console.error=m=>{if(app||!/treg-app/.test(m))logs.push(m);};
+  const calls=[];global.fetch=async(url,o)=>{const call={url,headers:o.headers,body:JSON.parse(o.body)};if(isApp(call)&&!app)return down();calls.push(call);return isApp(call)?app(call):fetcher(call);};
   try{await fn(calls,logs);}finally{global.fetch=realFetch;console.error=realError;for(const k of Object.keys(keys))delete process.env[k];}
 }
 const both={TREG_TOKEN:'treg-secret',OPENROUTER_API_KEY:'or-secret'},isTreg=c=>c.url.startsWith('https://treg.to/');
@@ -138,7 +140,7 @@ test('Treg answers first, and OpenRouter only lists the names',()=>withProviders
   assert.equal(body.score.citationRate,100);assert.ok(!JSON.stringify(body).includes('vertexaisearch'));
   const asked=calls.filter(isTreg),others=calls.filter(c=>!isTreg(c));
   assert.equal(asked.length,18);assert.equal(others.length,1);assert.ok(isNames(others[0].body));
-  assert.deepEqual([...new Set(asked.map(c=>`${c.url.match(/optimization-(.+)-llm/)[1]} ${c.body[0].model_name}`))],['chat-gpt gpt-6-luna','claude claude-haiku-4-5','gemini gemini-3.5-flash-lite']);
+  assert.deepEqual([...new Set(asked.map(c=>`${c.url.match(/optimization-(.+)-llm/)[1]} ${c.body[0].model_name}`))].sort(),['chat-gpt gpt-6-luna','claude claude-haiku-4-5','gemini gemini-3.5-flash-lite']);
   assert.ok(asked.every(c=>c.headers['X-Treg-Token']==='treg-secret'&&c.headers['X-Treg-Route-Max-Cost']&&c.body.length===1&&!JSON.stringify(c.body).includes('Treg Co')));
   assert.ok(calls.every(c=>!JSON.stringify(c.body).includes('secret')));assert.ok(others.every(c=>!JSON.stringify(c.headers).includes('treg-secret')));
 }));
@@ -154,10 +156,49 @@ test('only the questions Treg fails go to OpenRouter',()=>withProviders(both,c=>
 }));
 test('when both providers fail the reasons name both codes and nothing private',()=>withProviders(both,c=>({ok:false,status:isTreg(c)?402:401,json:async()=>({error:{message:'private'},detail:'private'})}),async()=>{
   const {status,body}=await runCheck(treg('bothfail.co.uk'),'t4',{trusted:true});
-  assert.equal(status,502);assert.ok(body.reasons.includes('ChatGPT: 402, then 401'));assert.ok(!JSON.stringify(body).includes('private'));
+  assert.equal(status,502);assert.ok(body.reasons.includes('ChatGPT: 502, then 402, then 401'));assert.ok(!JSON.stringify(body).includes('private'));
 }));
 test('with only a Treg token checks run, are locked without an access code, and warn about names',()=>withProviders({TREG_TOKEN:'treg-secret'},()=>tregReply('ok'),async calls=>{
   assert.equal((await route({method:'POST',path:'/api/check',text:'{}',ip:'x',code:''},{store:memoryStore()})).status,503);
   const {body}=await runCheck(treg('tregonly.co.uk'),'t5',{trusted:true});
   assert.equal(body.mode,'live');assert.match(body.warning,/Rival names/);assert.ok(calls.every(isTreg));
 }));
+// The shape cloro returned for a real question on 29 December 2026.
+const appReply=(text,sources=[])=>({ok:true,status:200,json:async()=>({success:true,result:{model:null,text,markdown:'[x](https://app1.co.uk/)',sources}})});
+const usedUp={ok:false,status:429,headers:new Headers({'x-treg-error':'1'}),json:async()=>({detail:{error:'free limit'}})};
+const viaOf=body=>[...new Set(body.answers.map(a=>`${a.engine} ${a.via}`))].sort();
+const api=c=>isTreg(c)?tregReply('Try Rival'):reply('{"names":[]}');
+test('ChatGPT and Gemini are asked in their apps for free, and Claude through its API',()=>withProviders(both,api,async(calls,logs)=>{
+  const {body}=await runCheck(treg('app1.co.uk'),'a1',{trusted:true});
+  assert.deepEqual(viaOf(body),['ChatGPT treg-app-free','Claude treg','Gemini treg-app-free']);assert.equal(logs.length,0);assert.equal(body.warning,'');
+  const app=calls.filter(isApp);assert.equal(app.length,12);assert.equal(calls.length,12+6+1);
+  assert.ok(app.every(c=>c.url.endsWith(':free')&&c.body.country==='GB'&&c.headers['X-Treg-Token']==='treg-secret'&&!JSON.stringify(c.body).includes('Treg Co')));
+  const gemini=body.answers.find(a=>a.engine==='Gemini');
+  assert.deepEqual(gemini.citations,['https://yell.com/a']);assert.equal(gemini.mentioned,false);
+  assert.match(body.methodology,/in the apps people use for ChatGPT and Gemini \(12 answers\), and through the official API with web search on for Claude \(6 answers\)/);
+},()=>appReply('Try Rival',[{url:'https://yell.com/a#:~:text=one',label:'Yell'},{url:'https://yell.com/a#:~:text=two',label:'Yell'}])));
+test('the app is paid for only when Treg says the free calls are used up',()=>withProviders(both,api,async calls=>{
+  const {body}=await runCheck(treg('app2.co.uk'),'a2',{trusted:true});
+  assert.deepEqual(viaOf(body),['ChatGPT treg-app','Claude treg','Gemini treg-app']);assert.equal(calls.filter(isApp).length,24);
+},c=>c.url.endsWith(':free')?usedUp:appReply('Try Rival')));
+for(const [name,broken] of [['fails',down],['returns nothing',()=>appReply('')],['is unreachable',()=>{throw new TypeError('fetch failed');}]])
+  test(`the API answers, without paying for the app, when the app ${name}`,()=>withProviders(both,api,async calls=>{
+    const {body}=await runCheck(treg(`appx${name.length}.co.uk`),'a3',{trusted:true});
+    assert.deepEqual(viaOf(body),['ChatGPT treg','Claude treg','Gemini treg']);assert.equal(calls.filter(isApp).length,12);
+    assert.doesNotMatch(body.methodology,/apps/);assert.match(body.methodology,/ChatGPT, Claude and Gemini \(18 answers\)/);
+  },broken));
+test('with every Treg route refused OpenRouter still answers',()=>withProviders(both,c=>isTreg(c)?usedUp:reply(isNames(c.body)?'{"names":[]}':'ok'),async()=>{
+  const {body}=await runCheck(treg('app4.co.uk'),'a4',{trusted:true});assert.ok(body.answers.length===18&&body.answers.every(a=>a.via==='openrouter'));
+},()=>usedUp));
+test('app questions run three at a time, within the overall limit, and answers keep their order',()=>{
+  let app=0,appPeak=0,all=0,peak=0;const slow=r=>async()=>{peak=Math.max(peak,++all);await new Promise(d=>setTimeout(d,3));all--;return r;};
+  return withProviders(both,c=>isTreg(c)?slow(tregReply('x'))():reply('{"names":[]}'),async()=>{
+    const {body}=await runCheck(treg('lanes.co.uk'),'a5',{trusted:true,concurrency:6});
+    assert.equal(appPeak,3);assert.ok(peak<=6);assert.deepEqual(body.answers.map(a=>a.engine),body.prompts.flatMap(()=>['ChatGPT','Claude','Gemini']));
+    assert.deepEqual(body.answers.map(a=>a.prompt),body.prompts.flatMap(p=>[p,p,p]));
+  },async()=>{appPeak=Math.max(appPeak,++app);const r=await slow(appReply('x'))();app--;return r;});
+});
+test('an app answer that lists no websites is left out of the website count, with a warning',()=>withProviders(both,api,async()=>{
+  const {body}=await runCheck(treg('app6.co.uk'),'a6',{trusted:true});
+  assert.equal(body.score.sourcesKnown,12);assert.match(body.warning,/ChatGPT did not show the websites behind 6 of its answers/);
+},c=>appReply('Try Rival',c.url.includes('chatgpt')?[]:[{url:'https://yell.com/',label:'Yell'}])));

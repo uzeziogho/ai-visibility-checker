@@ -14,7 +14,11 @@ Paid first: the page sells a £49 audit, and the checker is the internal tool th
 | `/check` | Internal checker, locked until `CHECK_ACCESS_CODE` is set, then asks for it. "Save as PDF" makes the file to send |
 | `/privacy` | Privacy notice |
 
-- Each check sends 6 unbranded customer questions to ChatGPT, Claude and Gemini (18 answers), with web search on. Treg asks first (through DataForSEO). Any question Treg can't answer goes to OpenRouter instead, with the same model. Each answer's `via` in the API reply says which one was used.
+- Each check sends 6 unbranded customer questions to ChatGPT, Claude and Gemini (18 answers). Each question tries these in order, and the answer's `via` in the API reply says which one was used:
+  1. `treg-app-free`: the ChatGPT or Gemini app, through Treg and cloro. Each app has 30 free calls a day, reset at 00:00 UTC, and both share 50 an hour. That is five checks a day, four in one hour.
+  2. `treg-app`: the same tool for about $0.002 a call, only when Treg says the free calls are used up.
+  3. `treg`: the AI's official API with web search on, through Treg and DataForSEO. Claude starts here, because it has no app tool.
+  4. `openrouter`: the same API model through OpenRouter.
 - One more small OpenRouter call lists the businesses named in the answers. Treg can't do this one, because its AI tools take 500 characters at most. Counts always come from the answers themselves, so an invented name cannot appear.
 - Name matching ignores Ltd, punctuation and "&", and accepts a short name ("Oratos" for "Oratos Digital") when the answers use it as a business name.
 - Without either key, `/check` shows demo reports that say so.
@@ -57,7 +61,7 @@ Do not build accounts yet.
 
 ## Unit economics guardrails
 
-Research estimate: a 10-prompt × 3-engine free check was about $0.33; this version uses 6 × 3 to cut cost, plus one small call to list names. The first real check cost about $0.37 on OpenRouter (28 December 2026). On Treg, one question to all three AIs cost $0.065 the same day, so expect about $0.39 a check. Each Treg call is capped at $0.10. Weekly 20 × 4 tracking was estimated around $3.80/customer/month on cheap tiers. Treat both as estimates and read actual Treg and OpenRouter usage after the first 20 checks.
+Research estimate: a 10-prompt × 3-engine free check was about $0.33; this version uses 6 × 3 to cut cost, plus one small call to list names. The first real check cost about $0.37 on OpenRouter (28 December 2026). On Treg, one question to all three AIs cost $0.065 the same day, or about $0.39 a check. With ChatGPT and Gemini on the free app calls, only Claude's six questions cost money: about $0.14 a check. Each Treg call is capped at $0.10. Weekly 20 × 4 tracking was estimated around $3.80/customer/month on cheap tiers. Treat both as estimates and read actual Treg and OpenRouter usage after the first 20 checks.
 
 Rules:
 
@@ -84,4 +88,4 @@ Kill/rethink: fewer than 3 payments after 200 qualified checks and 30 personalis
 - Show raw answers and methodology with every score.
 - Never claim API samples are exactly what every consumer sees.
 - Never guarantee mentions, citations, rankings or revenue.
-- Do not scrape consumer AI websites; use official APIs/aggregators.
+- ChatGPT and Gemini answers are read from the consumer apps by a supplier (cloro, through Treg). Ogho chose this on 29 December 2026, replacing the earlier official-APIs-only rule. Never scrape the apps ourselves.
