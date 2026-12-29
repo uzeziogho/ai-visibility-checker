@@ -4,13 +4,14 @@ Working name only; check domain and trademark before public launch.
 
 ## What is built
 
-Paid first: the page sells a £49 audit, and the checker is the internal tool that produces it.
+Paid first: the page sells a £49 report (the audit), and the checker is the internal tool that produces it.
 
 | Address | Purpose |
 | --- | --- |
-| `/` | Landing page for the £49 audit and £29/month founding places |
+| `/` | Landing page for the £49 report and £29/month founding places |
 | `/example` | Sample report with made-up answers, labelled as an example |
-| `/buy/audit`, `/buy/founding` | Send people to the Stripe Payment Links, or to `/closed` until they are set |
+| `/buy/audit`, `/buy/founding` | Open a Dodo Payments checkout that asks for the business details, or go to `/closed` until it is set up |
+| `/thanks`, `/terms` | Page after payment, and terms with refunds and cancellation |
 | `/check` | Internal checker, locked until `CHECK_ACCESS_CODE` is set, then asks for it. "Save as PDF" makes the file to send |
 | `/privacy` | Privacy notice |
 
@@ -38,18 +39,18 @@ Without `TREG_TOKEN` or `OPENROUTER_API_KEY`, reports are demo data and say so. 
 ## Deploy in under an hour
 
 1. Add credit to a [Treg](https://treg.to) team and an OpenRouter account, set a hard spend alert on OpenRouter, and verify the three pinned model IDs still exist.
-2. Create two Stripe Payment Links:
-   - Founding weekly tracking: £29/month subscription.
-   - Audit: £49 one-off.
-   Collect the business name and website, and the trade and town, in custom fields. Limit the founding link to 10 payments.
+2. In Dodo Payments, create two products in GBP and an API key:
+   - AI visibility report: £49 one-off. Its ID goes in `DODO_REPORT_PRODUCT_ID`.
+   - Weekly report: £29/month subscription. Its ID goes in `DODO_WEEKLY_PRODUCT_ID`. Archive it after 10 sales, because the page promises that price to the first 10.
+   The site adds the business name, website, trade and town questions to the checkout. Test with `DODO_MODE=test` and a test key before setting `live`.
 3. Deploy to Cloudflare Workers:
    - In the Cloudflare dashboard open Workers & Pages, choose Create application, then GitHub, and pick this repository.
    - Name the Worker `ai-visibility-checker` (it must match `wrangler.jsonc`), leave the build command empty and keep the deploy command `npx wrangler deploy`.
-   - After the first deploy, add the variables from `.env.example` under the Worker's Settings, Variables and Secrets. Add `TREG_TOKEN`, `OPENROUTER_API_KEY` and `CHECK_ACCESS_CODE` as Secrets. These are runtime variables, not build variables.
+   - After the first deploy, add the variables from `.env.example` under the Worker's Settings, Variables and Secrets. Add `TREG_TOKEN`, `OPENROUTER_API_KEY`, `CHECK_ACCESS_CODE` and `DODO_PAYMENTS_API_KEY` as Secrets. These are runtime variables, not build variables.
    - Every push to `main` then redeploys. `npm run dev:cloudflare` runs the same Worker locally.
 4. Point a domain at it, set `SITE_URL`, and run one live check on Oratos and one on RealRank. Inspect raw answers and citations before sharing publicly.
 5. Set `LEAD_WEBHOOK_URL` to a Make/Zapier/CRM webhook so every checker lead is saved and followed up. Without it, leads are not persisted.
-6. Check the privacy page, and add terms and a contact email, before taking payment. Confirm VAT/tax treatment for Stripe and API providers.
+6. Check the privacy and terms pages, and add a contact email, before taking payment. Dodo is the seller of record and reviews the site before it allows live payments.
 
 ## Fulfilment before automation
 
@@ -73,7 +74,7 @@ Rules:
 
 ## 14-day launch plan
 
-Days 1–2: deploy, live-test, create Stripe links, privacy/terms, lead webhook.
+Days 1–2: deploy, live-test, create the Dodo products, privacy/terms, lead webhook.
 Days 3–5: run checks for 30 local businesses with visible competitors. Send each owner their score, one raw answer naming a rival, and the link to the page. Do not mass-spam; personalise every message.
 Days 6–8: post the Oratos and RealRank results publicly, including methodology and what you fixed. Share in indie/local business communities where self-promotion is allowed.
 Days 9–11: offer 10 founding places at £29/month and five £49 reports. Follow up every checker lead within one working day.

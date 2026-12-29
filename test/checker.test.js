@@ -77,13 +77,24 @@ test('a failed check still saves the lead once',async()=>{
   finally{global.fetch=realFetch;console.error=realError;delete process.env.OPENROUTER_API_KEY;delete process.env.LEAD_WEBHOOK_URL;}
 });
 test('the example report names rivals and is labelled as an example',()=>{const r=exampleReport();assert.equal(r.mode,'example');assert.ok(r.score.rivals[0].count>r.score.mentions&&r.score.mentions>0);assert.ok(r.prompts.every(p=>!p.includes('Smith')));});
-test('buy links go to Stripe, or to the closed page until a link is set',async()=>{
-  const get=path=>route({method:'GET',path},{});
-  assert.equal((await get('/buy/audit')).headers.Location,'/closed');
-  process.env.STRIPE_REPORT_URL='https://buy.stripe.com/a';process.env.STRIPE_FOUNDING_URL='https://buy.stripe.com/f';
-  try{assert.equal((await get('/buy/audit')).headers.Location,'https://buy.stripe.com/a');assert.equal((await get('/buy/founding')).headers.Location,'https://buy.stripe.com/f');}
-  finally{delete process.env.STRIPE_REPORT_URL;delete process.env.STRIPE_FOUNDING_URL;}
-  assert.equal(await get('/buy/constructor'),null);assert.equal(await get('/nothing'),null);assert.equal((await get('/api/check')).status,405);
+test('buy links open a Dodo checkout that asks for the business details',async()=>{
+  const realFetch=global.fetch,realError=console.error,calls=[];console.error=()=>{};
+  let answer={ok:true,status:200,json:async()=>({checkout_url:'https://checkout.dodopayments.com/session/cks_1'})};
+  global.fetch=async(url,o)=>{calls.push({url,key:o.headers.Authorization,body:JSON.parse(o.body)});return answer;};
+  const store=memoryStore(),get=path=>route({method:'GET',path,ip:'buy-ip',origin:'https://site.test'},{store}),to=async path=>(await get(path)).headers.Location;
+  try{
+    assert.equal(await to('/buy/audit'),'/closed');assert.equal(calls.length,0);
+    process.env.DODO_PAYMENTS_API_KEY='key';process.env.DODO_REPORT_PRODUCT_ID='pdt_r';process.env.DODO_WEEKLY_PRODUCT_ID='pdt_w';
+    assert.equal(await to('/buy/audit'),'https://checkout.dodopayments.com/session/cks_1');
+    assert.equal(calls[0].url,'https://test.dodopayments.com/checkouts');assert.equal(calls[0].key,'Bearer key');
+    assert.deepEqual(calls[0].body.product_cart,[{product_id:'pdt_r',quantity:1}]);assert.equal(calls[0].body.return_url,'https://site.test/thanks');
+    assert.deepEqual(calls[0].body.custom_fields.map(f=>f.key),['business','website','trade','town']);
+    process.env.DODO_MODE='live';await to('/buy/founding');assert.equal(calls[1].url,'https://live.dodopayments.com/checkouts');assert.equal(calls[1].body.product_cart[0].product_id,'pdt_w');
+    answer={ok:true,status:200,json:async()=>({checkout_url:'https://evil.test/dodopayments.com/'})};assert.equal(await to('/buy/audit'),'/closed');
+    answer={ok:false,status:401,json:async()=>({})};assert.equal(await to('/buy/audit'),'/closed');
+    for(let i=0;i<30;i++)await to('/buy/audit');assert.equal(calls.length,30);
+    assert.equal(await get('/buy/constructor'),null);assert.equal(await get('/nothing'),null);assert.equal((await get('/api/check')).status,405);
+  }finally{global.fetch=realFetch;console.error=realError;for(const k of ['DODO_PAYMENTS_API_KEY','DODO_REPORT_PRODUCT_ID','DODO_WEEKLY_PRODUCT_ID','DODO_MODE'])delete process.env[k];}
 });
 test('the access code protects checks, skips per-person limits and cannot be guessed freely',async()=>{
   const realFetch=global.fetch;process.env.OPENROUTER_API_KEY='test';process.env.CHECK_ACCESS_CODE='secret';global.fetch=async(u,o)=>reply(isNames(JSON.parse(o.body))?'{"names":[]}':'ok');

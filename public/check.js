@@ -17,7 +17,7 @@ form.addEventListener('submit', async event => {
     if (data.needsCode) { codeField.hidden = false; form.code.focus(); }
     if (!res.ok || !data.score) throw new Error(data.errors?.join(' ') || 'The check failed. Please try again.');
     if (code) sessionStorage.setItem('code', code);
-    renderReport(report, data, { title: 'See if the fixes work', text: 'We repeat this check every week and email you what changed. Founding price: £29 a month. Cancel any time.', button: 'Track this weekly', href: new URL('/buy/founding', location).href });
+    renderReport(report, data, { title: 'See if the fixes work', text: 'Get a fresh report every week and see whether you moved. Founding price: £29 a month. Cancel any time.', button: 'Track this weekly', href: new URL('/buy/founding', location).href });
     report.insertAdjacentHTML('afterbegin', '<p class="toolbar"><button type="button" class="button quiet">Save as PDF</button></p>');
     report.querySelector('.toolbar button').addEventListener('click', () => window.print());
     report.scrollIntoView({ behavior: 'smooth' });

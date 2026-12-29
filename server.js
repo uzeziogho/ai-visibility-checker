@@ -13,7 +13,7 @@ http.createServer(async (req, res) => {
   const { pathname } = new URL(req.url, 'http://localhost');
   let text = '';
   for await (const chunk of req) text += chunk;
-  const result = await route({ method: req.method, path: pathname, text, ip: req.socket.remoteAddress, code: req.headers['x-access-code'] || '' }, { store });
+  const result = await route({ method: req.method, path: pathname, origin: `http://localhost:${port}`, text, ip: req.socket.remoteAddress, code: req.headers['x-access-code'] || '' }, { store });
   if (result) { res.writeHead(result.status, result.headers); return res.end(result.body); }
   // Like Cloudflare, serve /example from example.html.
   const name = pathname === '/' ? 'index.html' : path.extname(pathname) ? pathname.slice(1) : `${pathname.slice(1)}.html`;
