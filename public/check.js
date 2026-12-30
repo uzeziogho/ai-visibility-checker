@@ -1,4 +1,4 @@
-import { renderReport } from '/report.js';
+import { renderReport, nextStep } from '/report.js';
 const $ = s => document.querySelector(s);
 const form = $('#checker'), button = $('#submit'), status = $('#status'), error = $('#error'), report = $('#report');
 // The free page and the private page share this file.
@@ -7,6 +7,9 @@ const savedCode = sessionStorage.getItem('code');
 if (savedCode && !free) form.code.value = savedCode;
 // The products page links here with ?for=product, because a product has no town.
 if (new URLSearchParams(location.search).get('for') === 'product') { form.location.value = 'online'; form.category.placeholder = 'invoicing app'; }
+
+// Only offered once the site can send email.
+if (free) fetch('/api/free').then(res => res.json()).then(settings => { $('#mail').hidden = !settings.email; }).catch(() => {});
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
@@ -21,7 +24,10 @@ form.addEventListener('submit', async event => {
     if (data.needsCode) form.code.focus();
     if (!res.ok || !data.score) throw new Error(data.errors?.join(' ') || 'The check failed. Please try again.');
     if (code) sessionStorage.setItem('code', code);
-    renderReport(report, data, free ? { title: 'Now find out what to fix', text: 'The full report asks twice as many questions, adds Claude, and lists what to fix first. It arrives by email within 48 hours of payment.', button: 'Get my £49 report', href: '/buy/audit' } : { title: 'See if the fixes work', text: 'We ask the same questions every week and show you whether you moved. £29 a month at the founding price. Cancel any time.', button: 'Start weekly reports', href: new URL('/buy/founding', location).href });
+    renderReport(report, data, nextStep(free));
+    // Added as text, because the address was typed by the visitor.
+    const note = data.notSaved ? 'This report was not saved, so it has no link. Save it as a PDF.' : details.email && free ? (data.emailed ? `We emailed a link to ${details.email}.` : data.link ? 'We could not send the email. Use “Copy link to this report” instead.' : 'We could not send the email. Use “Copy this result” instead.') : '';
+    if (note) { const p = document.createElement('p'); p.className = 'saved'; p.textContent = note; report.prepend(p); }
     if (!free) {
       report.insertAdjacentHTML('afterbegin', '<p class="toolbar"><button type="button" class="button quiet">Save as PDF</button></p>');
       report.querySelector('.toolbar button').addEventListener('click', () => window.print());

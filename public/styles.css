@@ -94,6 +94,7 @@ input::placeholder{color:var(--field);opacity:1}
 form.narrow{width:calc(100% - 32px);margin-block:56px}
 form p{margin:0}
 form p:empty{display:none}
+#mail{display:grid;gap:8px}
 #error{color:var(--bad)}
 .report{padding:56px var(--side)}
 .report section{margin-top:48px}
@@ -126,6 +127,12 @@ details .tags{margin-top:24px}
 .next h2{margin:0 0 6px}
 .next .button{flex:none}
 .report>.fine:last-child{margin-top:24px}
+.saved{margin-bottom:24px;padding:14px 18px;border:1px solid var(--green);color:var(--green)}
+.customers{padding:0 var(--side) 72px}
+.customers article{padding:24px 0;border-top:1px solid var(--line)}
+.customers h2{font-size:26px;overflow-wrap:anywhere}
+.customers ul{margin:12px 0;padding-left:22px}
+.customers .button{min-height:44px;padding-block:6px}
 .toolbar{display:flex;justify-content:flex-end;margin-bottom:24px}
 @media(max-width:860px){
 .hero,.offers,dl div,.proof,.band,.three{grid-template-columns:1fr}
@@ -148,7 +155,7 @@ nav a{font-size:12px;letter-spacing:.04em}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @page{margin:16mm}
 @media print{
-nav,footer,#checker,.toolbar,.copy{display:none}
+nav,footer,#checker,.toolbar,.copy,.saved{display:none}
 header{padding:0 0 10px;border:0}
 html,body{background:#fff}
 body{font-size:12pt;line-height:1.45}
