@@ -60,8 +60,8 @@ export class CustomerStore extends DurableObject {
 export default {
   async fetch(request, env) {
     const store = env.USAGE_STORE.get(env.USAGE_STORE.idFromName('global'));
-    // Holds personal details, so it is kept in the EU.
-    const customers = env.CUSTOMER_STORE.jurisdiction('eu').getByName('main');
+    // Holds personal details, so it is kept in the EU. `wrangler dev` can't do that, so `npm run dev:cloudflare` sets LOCAL.
+    const customers = (env.LOCAL === 'true' ? env.CUSTOMER_STORE : env.CUSTOMER_STORE.jurisdiction('eu')).getByName('main');
     const { pathname, origin, searchParams } = new URL(request.url);
     const result = await routes.route({
       method: request.method,
