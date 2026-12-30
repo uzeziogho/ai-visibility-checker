@@ -36,21 +36,42 @@ main>section{padding:72px var(--side)}
 .price span{font-size:22px;letter-spacing:-.01em;color:var(--soft)}
 .hero{display:grid;grid-template-columns:1.15fr 1fr;border-bottom:1px solid var(--ink)}
 .pitch{padding:72px var(--side) 56px;display:flex;flex-direction:column;justify-content:space-between;gap:48px}
-.pitch .lede,.aside{max-width:540px}
+.pitch .lede,.pitch .fine{max-width:540px}
 .pitch .lede{margin-top:28px}
 .pitch .button{max-width:340px;margin-top:32px}
 .pitch .button+.fine{margin-top:12px}
-.aside{padding-top:20px;border-top:1px solid var(--line);color:var(--soft)}
 .panel{padding:56px clamp(16px,3.8vw,48px);background:var(--ground);border-left:1px solid var(--line)}
-.steps{margin:0;padding:0 0 0 24px;display:grid;gap:10px}
-.steps li::marker{font:400 15px var(--mono)}
 dl{margin:32px 0 0;border-bottom:1px solid var(--line)}
 dl div{display:grid;grid-template-columns:1fr 1.6fr;gap:8px 56px;padding:26px 0;border-top:1px solid var(--line)}
 dt{font-size:24px;line-height:31px;letter-spacing:-.022em}
 dd{margin:0;color:var(--soft)}
 .dark{background:var(--ink);color:var(--paper)}
 h3{font-size:28px;line-height:34px;letter-spacing:-.026em}
-.more{margin-top:24px}
+.hero .panel{display:flex;flex-direction:column;justify-content:center}
+.doors{gap:16px}
+.doors h2{font-size:32px;margin-bottom:8px}
+.doors a{display:block;padding:22px 24px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);text-decoration:none}
+.doors a:hover{background:var(--ink);color:var(--paper)}
+.doors strong{display:block;font-size:26px;line-height:34px;font-weight:400;letter-spacing:-.024em}
+.doors span{color:var(--soft)}
+.doors a:hover span{color:inherit}
+.question{font-size:28px;line-height:36px;letter-spacing:-.024em}
+.answer strong{font-weight:600}
+.proof{display:grid;grid-template-columns:1.6fr 1fr;gap:40px 72px;border-bottom:1px solid var(--line)}
+.proof>div{display:flex;flex-direction:column;gap:16px}
+.band{display:grid;grid-template-columns:auto 1fr;gap:24px 72px;align-items:center;border-bottom:1px solid var(--line)}
+.band .button{max-width:340px;margin-top:20px}
+.three{list-style:none;counter-reset:step;margin:40px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:32px 48px}
+.three li{counter-increment:step;padding-top:20px;border-top:1px solid var(--ink)}
+.three li::before{content:counter(step);font:400 15px var(--mono)}
+.three h3{margin:6px 0 10px}
+.three p{color:var(--soft)}
+.again{display:flex;flex-wrap:wrap;align-items:center;gap:16px 32px;margin-top:32px}
+.terms{list-style:none;margin:48px 0 0;padding:24px 0 0;border-top:1px solid var(--field);display:grid;gap:10px;max-width:820px;color:#dcdcd0}
+.terms strong{font-weight:500;color:var(--paper)}
+.final{border-top:1px solid var(--ink)}
+.final .button{max-width:340px;margin:28px 0 20px}
+.copy{margin-top:20px}
 .offers{display:grid;grid-template-columns:1fr 1fr;gap:56px 72px;margin-top:40px}
 .offers>div{display:flex;flex-direction:column;gap:20px;padding-top:24px;border-top:1px solid var(--field)}
 .offers .button{margin-top:auto}
@@ -107,7 +128,7 @@ details .tags{margin-top:24px}
 .report>.fine:last-child{margin-top:24px}
 .toolbar{display:flex;justify-content:flex-end;margin-bottom:24px}
 @media(max-width:860px){
-.hero,.offers,dl div{grid-template-columns:1fr}
+.hero,.offers,dl div,.proof,.band,.three{grid-template-columns:1fr}
 .pitch{padding:48px var(--side) 40px;gap:32px}
 .panel{border:0;border-top:1px solid var(--line);padding-block:32px}
 main>section{padding-block:56px}
@@ -119,7 +140,7 @@ nav{gap:24px}
 .track{grid-row:2;grid-column:1/-1}
 .next{flex-direction:column;align-items:stretch;padding:24px}
 }
-@media(max-width:480px){.wide{display:none}}
+@media(max-width:620px){.wide{display:none}}
 @media(max-width:360px){
 nav{gap:16px}
 nav a{font-size:12px;letter-spacing:.04em}
@@ -127,7 +148,7 @@ nav a{font-size:12px;letter-spacing:.04em}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @page{margin:16mm}
 @media print{
-nav,footer,#checker,.toolbar{display:none}
+nav,footer,#checker,.toolbar,.copy{display:none}
 header{padding:0 0 10px;border:0}
 html,body{background:#fff}
 body{font-size:12pt;line-height:1.45}

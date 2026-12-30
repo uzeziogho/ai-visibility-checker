@@ -222,11 +222,20 @@ test('every page has the same menu, and every link inside the site leads somewhe
   for(const f of pages)for(const [,href] of read(f).matchAll(/href="([/#][^"]*)"/g)){
     const [file,id]=href.split('#');
     if(/^\/buy\/(audit|founding)$/.test(file))continue;
-    const target=!file?f:file==='/'?'index.html':path.extname(file)?file:`${file}.html`;
+    const name=file.split('?')[0],target=!name?f:name==='/'?'index.html':path.extname(name)?name:`${name}.html`;
     assert.ok(fs.existsSync(path.join(dir,target)),`${f}: ${href}`);
     if(id)assert.ok(read(target).includes(`id="${id}"`),`${f}: ${href}`);
   }
 });
+test('prices, terms and method read the same on every page that sells',()=>{
+  const fs=require('fs'),path=require('path'),read=f=>fs.readFileSync(path.join(__dirname,'../public',f),'utf8');
+  for(const id of ['pricing','method'])assert.equal(new Set(['index','agencies','firms','indie'].map(f=>read(`${f}.html`).match(new RegExp(`<section id="${id}".*?</section>`,'s'))[0])).size,1);
+});
+test('a product sold online gets questions and fixes without a town',()=>withProviders(both,api,async calls=>{
+  const {body}=await runCheck({business:'Billy',website:'billy.app',category:'Invoicing app',location:' Online ',email:'p@example.com'},'online-ip',{trusted:true});
+  assert.equal(body.prompts[0],'What is the best invoicing app?');assert.doesNotMatch(JSON.stringify([body.prompts,body.fixes]),/online|town|Google Business/i);
+  assert.match(calls.find(c=>c.url.includes('claude')).body[0].system_message,/product recommendations/);assert.match(calls.find(c=>isNames(c.body)).body.messages[0].content,/every product/);
+},()=>appReply('Try Rival')));
 const freeCheck=(extra,options)=>runCheck({business:'Free Co',website:'freeco.co.uk',category:'plumber',location:'Bath',...extra},'free-ip',{store:memoryStore(),free:true,retryMs:1,...options});
 test('the free check asks six free questions, needs no email or code, and leaves out the fixes',()=>withProviders(both,api,async calls=>{
   const res=await route({method:'POST',path:'/api/free',ip:'f',code:'',text:JSON.stringify({business:'Free Co',website:'freeco.co.uk',category:'plumber',location:'Bath'})},{store:memoryStore()}),body=JSON.parse(res.body);

@@ -5,13 +5,15 @@ const form = $('#checker'), button = $('#submit'), status = $('#status'), error 
 const free = 'free' in form.dataset;
 const savedCode = sessionStorage.getItem('code');
 if (savedCode && !free) form.code.value = savedCode;
+// The products page links here with ?for=product, because a product has no town.
+if (new URLSearchParams(location.search).get('for') === 'product') { form.location.value = 'online'; form.category.placeholder = 'invoicing app'; }
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
   const { code, ...details } = Object.fromEntries(new FormData(form));
   error.textContent = ''; report.hidden = true; button.disabled = true;
   const started = Date.now();
-  const tick = () => { status.textContent = `${free ? 'Asking ChatGPT and Gemini three questions each.' : 'Asking ChatGPT, Claude and Gemini six questions each.'} ${Math.round((Date.now() - started) / 1000)} seconds so far.`; };
+  const tick = () => { status.textContent = `${free ? 'Asking ChatGPT and Gemini three questions each' : 'Asking ChatGPT, Claude and Gemini six questions each'}, then counting who got named. This takes about a minute. ${Math.round((Date.now() - started) / 1000)} seconds so far.`; };
   tick(); const timer = setInterval(tick, 1000);
   try {
     const res = await fetch(free ? '/api/free' : '/api/check', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(code && { 'X-Access-Code': code }) }, body: JSON.stringify(details) });
@@ -19,7 +21,7 @@ form.addEventListener('submit', async event => {
     if (data.needsCode) form.code.focus();
     if (!res.ok || !data.score) throw new Error(data.errors?.join(' ') || 'The check failed. Please try again.');
     if (code) sessionStorage.setItem('code', code);
-    renderReport(report, data, free ? { title: 'Get the full report', text: 'It asks twice as many questions, adds Claude, and tells you what to fix first.', button: 'Get my £49 report', href: '/buy/audit' } : { title: 'See if the fixes work', text: 'Get a fresh report every week and see whether you moved. Founding price: £29 a month. Cancel any time.', button: 'Track this weekly', href: new URL('/buy/founding', location).href });
+    renderReport(report, data, free ? { title: 'Now find out what to fix', text: 'The full report asks twice as many questions, adds Claude, and lists what to fix first. It arrives by email within 48 hours of payment.', button: 'Get my £49 report', href: '/buy/audit' } : { title: 'See if the fixes work', text: 'We ask the same questions every week and show you whether you moved. £29 a month at the founding price. Cancel any time.', button: 'Start weekly reports', href: new URL('/buy/founding', location).href });
     if (!free) {
       report.insertAdjacentHTML('afterbegin', '<p class="toolbar"><button type="button" class="button quiet">Save as PDF</button></p>');
       report.querySelector('.toolbar button').addEventListener('click', () => window.print());

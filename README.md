@@ -9,6 +9,7 @@ Paid first: the page sells a £49 report (the audit), and the checker is the int
 | Address | Purpose |
 | --- | --- |
 | `/` | Landing page for the £49 report and £29/month founding places |
+| `/agencies`, `/firms`, `/indie` | The same offer written for agencies, local firms and online products. Pricing and method must match the home page (a test checks) |
 | `/free` | Public free check: 3 questions to ChatGPT and Gemini, then a link to the £49 report |
 | `/example` | Sample report with made-up answers, labelled as an example |
 | `/buy/audit`, `/buy/founding` | Open a Dodo Payments checkout that asks for the business details, or go to `/closed` until it is set up |
@@ -17,6 +18,7 @@ Paid first: the page sells a £49 report (the audit), and the checker is the int
 | `/privacy` | Privacy notice |
 
 - The free check uses only the free app calls (`treg-app-free`) and has no paid fallback. Its one small cost is the OpenRouter call that lists names. It runs at most `FREE_CHECKS_DAY` times a day (5) and 3 times per visitor, and the same trade and town reuse a day-old answer. It shares the free calls with full checks: five free checks leave enough for two full ones. No email is asked for and no lead is saved.
+- A product with no town is checked with “online” as its town. The questions and fixes then leave the place out. `/free?for=product` fills that in.
 - Each full check sends 6 unbranded customer questions to ChatGPT, Claude and Gemini (18 answers). Each question tries these in order, and the answer's `via` in the API reply says which one was used:
   1. `treg-app-free`: the ChatGPT or Gemini app, through Treg and cloro. Each app has 30 free calls a day, reset at 00:00 UTC, and both share 50 an hour. That is five checks a day, four in one hour.
   2. `treg-app`: the same tool for about $0.002 a call, only when Treg says the free calls are used up.
