@@ -236,6 +236,7 @@ test('a product sold online gets questions and fixes without a town',()=>withPro
   assert.equal(body.prompts[0],'What is the best invoicing app?');assert.doesNotMatch(JSON.stringify([body.prompts,body.fixes]),/online|town|Google Business/i);
   assert.match(calls.find(c=>c.url.includes('claude')).body[0].system_message,/product recommendations/);assert.match(calls.find(c=>isNames(c.body)).body.messages[0].content,/every product/);
 },()=>appReply('Try Rival')));
+const limited=scope=>({...usedUp,json:async()=>({detail:{error:'sponsored_refused',limit_scope:scope,message:'No more'}})});
 const freeCheck=(extra,options)=>runCheck({business:'Free Co',website:'freeco.co.uk',category:'plumber',location:'Bath',...extra},'free-ip',{store:memoryStore(),free:true,retryMs:1,...options});
 test('the free check asks six free questions, needs no email or code, and leaves out the fixes',()=>withProviders(both,api,async calls=>{
   const res=await route({method:'POST',path:'/api/free',ip:'f',code:'',text:JSON.stringify({business:'Free Co',website:'freeco.co.uk',category:'plumber',location:'Bath'})},{store:memoryStore()}),body=JSON.parse(res.body);
@@ -243,14 +244,17 @@ test('the free check asks six free questions, needs no email or code, and leaves
   assert.equal(calls.filter(c=>isApp(c)&&c.url.endsWith(':free')).length,6);assert.equal(calls.length,7);assert.equal((await route({method:'GET',path:'/api/free'},{})).status,405);
 },()=>appReply('Try Rival')));
 test('the free check never pays an AI when the free calls are refused or fail',()=>withProviders(both,api,async calls=>{
-  const refused=await freeCheck();assert.equal(refused.status,429);assert.equal(calls.length,12);assert.ok(calls.every(c=>c.url.endsWith(':free')));
-},()=>usedUp).then(()=>withProviders(both,api,async calls=>{
+  const refused=await freeCheck();assert.equal(refused.status,429);assert.deepEqual(refused.body.reasons.sort(),['ChatGPT: 429 (endpoint)','Gemini: 429 (endpoint)']);assert.equal(calls.length,6);assert.ok(calls.every(c=>c.url.endsWith(':free')));
+},()=>limited('endpoint')).then(()=>withProviders(both,api,async calls=>{
   assert.equal((await freeCheck()).status,502);assert.equal(calls.length,6);assert.ok(calls.every(c=>c.url.endsWith(':free')));
 },down)));
 test('a bad Treg key is not reported as used-up free checks, and is not retried',()=>withProviders(both,api,async calls=>{
-  const r=await freeCheck();assert.equal(r.status,502);assert.deepEqual(r.body.reasons.sort(),['ChatGPT: 401 invalid_token (invalid token)','Gemini: 401 invalid_token (invalid token)']);assert.equal(calls.length,6);
+  const r=await freeCheck();assert.equal(r.status,502);assert.deepEqual(r.body.reasons.sort(),['ChatGPT: 401 invalid_token','Gemini: 401 invalid_token']);assert.equal(calls.length,6);
 },()=>({ok:false,status:401,headers:new Headers({'x-treg-error':'1','x-treg-error-code':'invalid_token'}),json:async()=>({detail:'invalid token'})})));
-test('a free call that is refused once is tried again',()=>{let n=0;return withProviders(both,api,async()=>{const r=await freeCheck();assert.equal(r.status,200);assert.equal(r.body.answers.length,6);},()=>n++?appReply('Try Rival'):usedUp);});
+test('a free call that is refused once is tried again',()=>{let n=0;return withProviders(both,api,async()=>{const r=await freeCheck();assert.equal(r.status,200);assert.equal(r.body.answers.length,6);},()=>n++?appReply('Try Rival'):limited('concurrency'));});
+test('with FREE_CHECK_MAY_PAY the free check pays the app price when the free calls are used up, and nothing dearer',()=>withProviders({...both,FREE_CHECK_MAY_PAY:'true'},api,async calls=>{
+  const r=await freeCheck();assert.equal(r.status,200);assert.deepEqual(viaOf(r.body),['ChatGPT treg-app','Gemini treg-app']);assert.equal(calls.filter(isApp).length,12);assert.equal(calls.length,13);
+},c=>c.url.endsWith(':free')?limited('endpoint'):appReply('Try Rival')));
 test('free checks stop at the daily limits, and the same trade and town reuse the answers',()=>withProviders(both,api,async calls=>{
   const store=memoryStore(),go=(location,ip)=>runCheck({business:'Free Co',website:'freeco.co.uk',category:'plumber',location},ip,{store,free:true,retryMs:1});
   for(const t of ['T1','T2','T3'])assert.equal((await go(t,'one')).status,200);
