@@ -239,8 +239,8 @@ test('the free check never pays an AI when the free calls are refused or fail',(
   assert.equal((await freeCheck()).status,502);assert.equal(calls.length,6);assert.ok(calls.every(c=>c.url.endsWith(':free')));
 },down)));
 test('a bad Treg key is not reported as used-up free checks, and is not retried',()=>withProviders(both,api,async calls=>{
-  const r=await freeCheck();assert.equal(r.status,502);assert.deepEqual(r.body.reasons.sort(),['ChatGPT: 401','Gemini: 401']);assert.equal(calls.length,6);
-},()=>({ok:false,status:401,headers:new Headers({'x-treg-error':'1'}),json:async()=>({detail:'invalid token'})})));
+  const r=await freeCheck();assert.equal(r.status,502);assert.deepEqual(r.body.reasons.sort(),['ChatGPT: 401 invalid_token','Gemini: 401 invalid_token']);assert.equal(calls.length,6);
+},()=>({ok:false,status:401,headers:new Headers({'x-treg-error':'1','x-treg-error-code':'invalid_token'}),json:async()=>({detail:'invalid token'})})));
 test('a free call that is refused once is tried again',()=>{let n=0;return withProviders(both,api,async()=>{const r=await freeCheck();assert.equal(r.status,200);assert.equal(r.body.answers.length,6);},()=>n++?appReply('Try Rival'):usedUp);});
 test('free checks stop at the daily limits, and the same trade and town reuse the answers',()=>withProviders(both,api,async calls=>{
   const store=memoryStore(),go=(location,ip)=>runCheck({business:'Free Co',website:'freeco.co.uk',category:'plumber',location},ip,{store,free:true,retryMs:1});
