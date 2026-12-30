@@ -83,17 +83,18 @@ test('buy links open a Dodo checkout that asks for the business details',async()
   global.fetch=async(url,o)=>{calls.push({url,key:o.headers.Authorization,body:JSON.parse(o.body)});return answer;};
   const store=memoryStore(),get=(path,test)=>route({method:'GET',path,ip:'buy-ip',origin:'https://site.test',test},{store}),to=async(path,test)=>(await get(path,test)).headers.Location;
   try{
-    assert.equal(await to('/buy/audit',true),'/closed');assert.equal(calls.length,0);
+    assert.match((await get('/buy/audit',true)).body,/DODO_PAYMENTS_API_KEY/);assert.equal(calls.length,0);
     process.env.DODO_PAYMENTS_API_KEY='key';process.env.DODO_REPORT_PRODUCT_ID='pdt_r';process.env.DODO_WEEKLY_PRODUCT_ID='pdt_w';
     assert.equal(await to('/buy/audit'),'/closed');assert.equal(calls.length,0);
     assert.equal(await to('/buy/audit',true),'https://checkout.dodopayments.com/session/cks_1');
     assert.equal(calls[0].url,'https://test.dodopayments.com/checkouts');assert.equal(calls[0].key,'Bearer key');
     assert.deepEqual(calls[0].body.product_cart,[{product_id:'pdt_r',quantity:1}]);assert.equal(calls[0].body.return_url,'https://site.test/thanks');
     assert.deepEqual(calls[0].body.custom_fields.map(f=>f.key),['business','website','trade','town']);
+    const good=answer;answer={ok:false,status:401,json:async()=>({message:'Bad key'})};const failed=await get('/buy/audit',true);assert.equal(failed.status,502);assert.match(failed.body,/401.*Bad key/);assert.equal((await get('/buy/audit')).headers.Location,'/closed');answer=good;calls.pop();
     process.env.DODO_MODE='live';await to('/buy/founding');assert.equal(calls[1].url,'https://live.dodopayments.com/checkouts');assert.equal(calls[1].body.product_cart[0].product_id,'pdt_w');
     answer={ok:true,status:200,json:async()=>({checkout_url:'https://evil.test/dodopayments.com/'})};assert.equal(await to('/buy/audit'),'/closed');
     answer={ok:false,status:401,json:async()=>({})};assert.equal(await to('/buy/audit'),'/closed');
-    for(let i=0;i<30;i++)await to('/buy/audit');assert.equal(calls.length,30);
+    for(let i=0;i<30;i++)await to('/buy/audit');assert.equal(calls.length,29);
     assert.equal(await get('/buy/constructor'),null);assert.equal(await get('/nothing'),null);assert.equal((await get('/api/check')).status,405);
   }finally{global.fetch=realFetch;console.error=realError;for(const k of ['DODO_PAYMENTS_API_KEY','DODO_REPORT_PRODUCT_ID','DODO_WEEKLY_PRODUCT_ID','DODO_MODE'])delete process.env[k];}
 });
