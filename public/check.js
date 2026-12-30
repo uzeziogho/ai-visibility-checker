@@ -34,5 +34,7 @@ form.addEventListener('submit', async event => {
     clearInterval(timer); status.textContent = ''; button.disabled = false;
   }
 });
+// The button starts disabled. Pressed before this file loads, it would reload the page with the details in its address.
+button.disabled = false;
 // A closed answer would be missing from the PDF.
 addEventListener('beforeprint', () => report.querySelectorAll('details').forEach(d => { d.open = true; }));

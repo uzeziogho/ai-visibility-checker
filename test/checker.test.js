@@ -264,3 +264,8 @@ test('free checks stop at the daily limits, and the same trade and town reuse th
   assert.match((await go('T7','three')).body.errors[0],/all been used/);
 },()=>appReply('Try Rival')));
 test('without a Treg token the free check does not open',()=>withProviders({OPENROUTER_API_KEY:'x'},api,async calls=>{assert.equal((await freeCheck()).status,503);assert.equal(calls.length,0);}));
+test('check buttons wait for the script, so details never end up in the page address',()=>{
+  const fs=require('fs'),read=f=>fs.readFileSync(require('path').join(__dirname,'../public',f),'utf8');
+  for(const f of ['free.html','check.html'])assert.match(read(f),/<button id="submit"[^>]* disabled>/);
+  assert.match(read('check.js'),/^button\.disabled = false;/m);
+});
