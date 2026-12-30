@@ -23,12 +23,12 @@ const answer = a => `<p class="tags"><span>${esc(a.engine)}</span><span class="$
 
 export function renderReport(element, d, cta) {
   const s = d.score;
-  const labels = { example: 'Example report with made-up names and answers', demo: 'Demo report, not real results', live: 'AI visibility report' };
+  const labels = { example: 'Example report with made-up names and answers', demo: 'Demo report, not real results', live: d.free ? 'Free check' : 'AI visibility report' };
   element.innerHTML = `<p class="fine">${labels[d.mode]} · ${esc(d.business)}, ${esc(d.location)} · ${new Date(d.generatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
 <div class="summary"><p class="score"><strong>${s.visibilityScore}</strong> out of 100</p><div><h1 tabindex="-1">${headline(d)}</h1><p class="lede">We asked ${s.total} times in all. ${s.sourcesKnown ? `Your website was used as a source ${s.citations ? times(s.citations) : `in none of the ${s.sourcesKnown} answers that showed their sources`}.` : ''}</p></div></div>
 ${d.warning ? `<p class="warning">${esc(d.warning)}</p>` : ''}
 <section><h2>Who AI names</h2>${bars(d)}</section>
-<section><h2>What to fix first</h2><ol class="fixes">${d.fixes.map(f => `<li>${esc(f)}</li>`).join('')}</ol></section>
+${d.fixes.length ? `<section><h2>What to fix first</h2><ol class="fixes">${d.fixes.map(f => `<li>${esc(f)}</li>`).join('')}</ol></section>` : ''}
 ${s.topCitedSources.length ? `<section><h2>Websites AI relied on</h2><p class="tags">${s.topCitedSources.map(x => `<span>${esc(x.domain)}: ${x.count}</span>`).join('')}</p></section>` : ''}
 <section><h2>Every answer</h2>${d.prompts.map((p, i) => {
     const group = d.answers.filter(a => a.prompt === p);

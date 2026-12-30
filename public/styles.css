@@ -38,6 +38,8 @@ main>section{padding:72px var(--side)}
 .pitch{padding:72px var(--side) 56px;display:flex;flex-direction:column;justify-content:space-between;gap:48px}
 .pitch .lede,.aside{max-width:540px}
 .pitch .lede{margin-top:28px}
+.pitch .button{max-width:340px;margin-top:32px}
+.pitch .button+.fine{margin-top:12px}
 .aside{padding-top:20px;border-top:1px solid var(--line);color:var(--soft)}
 .panel{padding:56px clamp(16px,3.8vw,48px);background:var(--ground);border-left:1px solid var(--line)}
 .steps{margin:0;padding:0 0 0 24px;display:grid;gap:10px}
@@ -68,7 +70,7 @@ input{width:100%;height:48px;padding:0 14px;border:1px solid var(--field);border
 input::placeholder{color:var(--field);opacity:1}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .trap{position:absolute;left:-9999px}
-form.narrow{margin-block:56px}
+form.narrow{width:calc(100% - 32px);margin-block:56px}
 form p{margin:0}
 form p:empty{display:none}
 #error{color:var(--bad)}
@@ -117,6 +119,7 @@ nav{gap:24px}
 .track{grid-row:2;grid-column:1/-1}
 .next{flex-direction:column;align-items:stretch;padding:24px}
 }
+@media(max-width:480px){.wide{display:none}}
 @media(max-width:360px){
 nav{gap:16px}
 nav a{font-size:12px;letter-spacing:.04em}

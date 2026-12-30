@@ -227,3 +227,24 @@ test('every page has the same menu, and every link inside the site leads somewhe
     if(id)assert.ok(read(target).includes(`id="${id}"`),`${f}: ${href}`);
   }
 });
+const freeCheck=(extra,options)=>runCheck({business:'Free Co',website:'freeco.co.uk',category:'plumber',location:'Bath',...extra},'free-ip',{store:memoryStore(),free:true,retryMs:1,...options});
+test('the free check asks six free questions, needs no email or code, and leaves out the fixes',()=>withProviders(both,api,async calls=>{
+  const res=await route({method:'POST',path:'/api/free',ip:'f',code:'',text:JSON.stringify({business:'Free Co',website:'freeco.co.uk',category:'plumber',location:'Bath'})},{store:memoryStore()}),body=JSON.parse(res.body);
+  assert.equal(res.status,200);assert.equal(body.free,true);assert.equal(body.answers.length,6);assert.deepEqual(body.fixes,[]);assert.deepEqual(viaOf(body),['ChatGPT treg-app-free','Gemini treg-app-free']);
+  assert.equal(calls.filter(c=>isApp(c)&&c.url.endsWith(':free')).length,6);assert.equal(calls.length,7);assert.equal((await route({method:'GET',path:'/api/free'},{})).status,405);
+},()=>appReply('Try Rival')));
+test('the free check never pays an AI when the free calls are refused or fail',()=>withProviders(both,api,async calls=>{
+  const refused=await freeCheck();assert.equal(refused.status,429);assert.equal(calls.length,12);assert.ok(calls.every(c=>c.url.endsWith(':free')));
+},()=>usedUp).then(()=>withProviders(both,api,async calls=>{
+  assert.equal((await freeCheck()).status,502);assert.equal(calls.length,6);assert.ok(calls.every(c=>c.url.endsWith(':free')));
+},down)));
+test('a free call that is refused once is tried again',()=>{let n=0;return withProviders(both,api,async()=>{const r=await freeCheck();assert.equal(r.status,200);assert.equal(r.body.answers.length,6);},()=>n++?appReply('Try Rival'):usedUp);});
+test('free checks stop at the daily limits, and the same trade and town reuse the answers',()=>withProviders(both,api,async calls=>{
+  const store=memoryStore(),go=(location,ip)=>runCheck({business:'Free Co',website:'freeco.co.uk',category:'plumber',location},ip,{store,free:true,retryMs:1});
+  for(const t of ['T1','T2','T3'])assert.equal((await go(t,'one')).status,200);
+  assert.match((await go('T4','one')).body.errors[0],/your free checks/);const before=calls.length;
+  const again=await go('t1','one');assert.equal(again.status,200);assert.equal(again.body.cached,true);assert.equal(calls.length,before);
+  for(const t of ['T5','T6'])assert.equal((await go(t,'two')).status,200);
+  assert.match((await go('T7','three')).body.errors[0],/all been used/);
+},()=>appReply('Try Rival')));
+test('without a Treg token the free check does not open',()=>withProviders({OPENROUTER_API_KEY:'x'},api,async calls=>{assert.equal((await freeCheck()).status,503);assert.equal(calls.length,0);}));
