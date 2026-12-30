@@ -10,6 +10,8 @@
   "exports": { "UsageStore": { "type": "durable-object", "storage": "sqlite" } },
   // Dodo Payments test products. Going live means changing all three and swapping the DODO_PAYMENTS_API_KEY secret.
   "vars": {
+    // Ogho agreed on 30 December 2026 to pay about $0.01 a free check when Treg refuses its free calls.
+    "FREE_CHECK_MAY_PAY": "true",
     "DODO_MODE": "test",
     "DODO_REPORT_PRODUCT_ID": "pdt_0NvDgN6JP7GxB9BXZNvxg",
     "DODO_WEEKLY_PRODUCT_ID": "pdt_0NvDgSzvIyJWN4KWp9uAH"
