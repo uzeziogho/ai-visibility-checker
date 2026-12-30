@@ -215,3 +215,15 @@ test('an app answer that lists no websites is left out of the website count, wit
   const {body}=await runCheck(treg('app6.co.uk'),'a6',{trusted:true});
   assert.equal(body.score.sourcesKnown,12);assert.match(body.warning,/ChatGPT did not show the websites behind 6 of its answers/);
 },c=>appReply('Try Rival',c.url.includes('chatgpt')?[]:[{url:'https://yell.com/',label:'Yell'}])));
+test('every page has the same menu, and every link inside the site leads somewhere',()=>{
+  const fs=require('fs'),path=require('path'),dir=path.join(__dirname,'../public'),pages=fs.readdirSync(dir).filter(f=>f.endsWith('.html')),read=f=>fs.readFileSync(path.join(dir,f),'utf8');
+  const menus=new Set(pages.map(f=>read(f).match(/<nav>.*?<\/nav>/s)[0].replace(' aria-current="page"','')));
+  assert.equal(menus.size,1);assert.match([...menus][0],/href="\/example">Example report</);
+  for(const f of pages)for(const [,href] of read(f).matchAll(/href="([/#][^"]*)"/g)){
+    const [file,id]=href.split('#');
+    if(/^\/buy\/(audit|founding)$/.test(file))continue;
+    const target=!file?f:file==='/'?'index.html':path.extname(file)?file:`${file}.html`;
+    assert.ok(fs.existsSync(path.join(dir,target)),`${f}: ${href}`);
+    if(id)assert.ok(read(target).includes(`id="${id}"`),`${f}: ${href}`);
+  }
+});

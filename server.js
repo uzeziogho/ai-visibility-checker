@@ -18,7 +18,7 @@ http.createServer(async (req, res) => {
   // Like Cloudflare, serve /example from example.html.
   const name = pathname === '/' ? 'index.html' : path.extname(pathname) ? pathname.slice(1) : `${pathname.slice(1)}.html`;
   const file = path.join(root, name);
-  if (!file.startsWith(root) || !fs.statSync(file, { throwIfNoEntry: false })?.isFile()) { res.writeHead(404); return res.end('Not found'); }
+  if (!file.startsWith(root) || !fs.statSync(file, { throwIfNoEntry: false })?.isFile()) { res.writeHead(404, { 'Content-Type': 'text/html' }); return fs.createReadStream(path.join(root, '404.html')).pipe(res); }
   res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' });
   fs.createReadStream(file).pipe(res);
 }).listen(port, () => console.log(`AI Visibility Checker: http://localhost:${port}`));

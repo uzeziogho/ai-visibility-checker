@@ -10,7 +10,7 @@ html{background:var(--ground)}
 a{color:var(--green);text-underline-offset:5px}
 a:hover{color:var(--ink)}
 :focus-visible{outline:2px solid var(--green);outline-offset:3px}
-h1,h2{margin:0;font-weight:400;text-wrap:balance}
+h1,h2,h3{margin:0;font-weight:400;text-wrap:balance}
 h1{font-size:clamp(40px,5.2vw,66px);line-height:1.03;letter-spacing:-.04em}
 h2{font-size:clamp(32px,3.4vw,40px);line-height:1.15;letter-spacing:-.032em}
 h1:focus{outline:0}
@@ -20,7 +20,7 @@ header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
 nav{display:flex;gap:32px}
 nav a,.button{font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase;text-decoration:none}
 nav a{display:flex;align-items:center;min-height:44px;font-size:13px;color:var(--ink)}
-nav a:hover{text-decoration:underline}
+nav a:hover,nav a[aria-current]{text-decoration:underline}
 footer{padding:24px var(--side);border-top:1px solid var(--ink);font-size:17px;color:var(--soft)}
 main>section{padding:72px var(--side)}
 .lede{font-size:22px;line-height:34px;letter-spacing:-.012em;color:var(--soft)}
@@ -47,8 +47,11 @@ dl div{display:grid;grid-template-columns:1fr 1.6fr;gap:8px 56px;padding:26px 0;
 dt{font-size:24px;line-height:31px;letter-spacing:-.022em}
 dd{margin:0;color:var(--soft)}
 .dark{background:var(--ink);color:var(--paper)}
-#pricing{display:grid;grid-template-columns:1fr 320px;gap:40px 72px}
-#pricing>div{display:flex;flex-direction:column;gap:20px;max-width:620px}
+h3{font-size:28px;line-height:34px;letter-spacing:-.026em}
+.more{margin-top:24px}
+.offers{display:grid;grid-template-columns:1fr 1fr;gap:56px 72px;margin-top:40px}
+.offers>div{display:flex;flex-direction:column;gap:20px;padding-top:24px;border-top:1px solid var(--field)}
+.offers .button{margin-top:auto}
 .dark p,.dark .price span{color:#dcdcd0}
 .dark .price,.dark a{color:var(--paper)}
 .dark .button{background:var(--paper);color:var(--ink);border-color:var(--paper)}
@@ -59,6 +62,7 @@ dd{margin:0;color:var(--soft)}
 .narrow h2{font-size:28px;margin:36px 0 8px}
 .narrow p{margin-top:20px}
 .narrow h2+p{margin-top:0}
+section.narrow .button{margin-top:28px}
 label{display:flex;flex-direction:column;gap:8px;font:400 14px/20px var(--mono)}
 input{width:100%;height:48px;padding:0 14px;border:1px solid var(--field);border-radius:0;background:var(--paper);color:var(--ink);font:400 16px/1.5 var(--mono)}
 input::placeholder{color:var(--field);opacity:1}
@@ -101,7 +105,7 @@ details .tags{margin-top:24px}
 .report>.fine:last-child{margin-top:24px}
 .toolbar{display:flex;justify-content:flex-end;margin-bottom:24px}
 @media(max-width:860px){
-.hero,#pricing,dl div{grid-template-columns:1fr}
+.hero,.offers,dl div{grid-template-columns:1fr}
 .pitch{padding:48px var(--side) 40px;gap:32px}
 .panel{border:0;border-top:1px solid var(--line);padding-block:32px}
 main>section{padding-block:56px}
@@ -112,6 +116,10 @@ nav{gap:24px}
 .bars li{grid-template-columns:1fr auto;gap:4px 12px}
 .track{grid-row:2;grid-column:1/-1}
 .next{flex-direction:column;align-items:stretch;padding:24px}
+}
+@media(max-width:360px){
+nav{gap:16px}
+nav a{font-size:12px;letter-spacing:.04em}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @page{margin:16mm}

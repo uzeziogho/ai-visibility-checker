@@ -5,7 +5,7 @@
   "main": "worker.mjs",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  "assets": { "directory": "./public", "run_worker_first": ["/api/*", "/buy/*"] },
+  "assets": { "directory": "./public", "not_found_handling": "404-page", "run_worker_first": ["/api/*", "/buy/*"] },
   "durable_objects": { "bindings": [{ "name": "USAGE_STORE", "class_name": "UsageStore" }] },
   "exports": { "UsageStore": { "type": "durable-object", "storage": "sqlite" } },
   // Dodo Payments test products. Going live means changing all three and swapping the DODO_PAYMENTS_API_KEY secret.
