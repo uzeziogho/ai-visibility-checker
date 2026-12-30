@@ -37,11 +37,12 @@ export class UsageStore extends DurableObject {
 export default {
   async fetch(request, env) {
     const store = env.USAGE_STORE.get(env.USAGE_STORE.idFromName('global'));
-    const { pathname, origin } = new URL(request.url);
+    const { pathname, origin, searchParams } = new URL(request.url);
     const result = await routes.route({
       method: request.method,
       path: pathname,
       origin,
+      test: searchParams.get('test') === '1',
       text: request.method === 'POST' ? await request.text() : '',
       ip: request.headers.get('CF-Connecting-IP') || 'unknown',
       code: request.headers.get('X-Access-Code') || ''

@@ -42,7 +42,7 @@ Without `TREG_TOKEN` or `OPENROUTER_API_KEY`, reports are demo data and say so. 
 2. In Dodo Payments, create two products in GBP and an API key:
    - AI visibility report: £49 one-off. Its ID goes in `DODO_REPORT_PRODUCT_ID`.
    - Weekly report: £29/month subscription. Its ID goes in `DODO_WEEKLY_PRODUCT_ID`. Archive it after 10 sales, because the page promises that price to the first 10.
-   The site adds the business name, website, trade and town questions to the checkout. Test with `DODO_MODE=test` and a test key before setting `live`.
+   The site adds the business name, website, trade and town questions to the checkout. On Cloudflare the two IDs and `DODO_MODE` are set in `wrangler.jsonc`. In `test` mode the buy buttons go to `/closed`, and only `/buy/audit?test=1` and `/buy/founding?test=1` open a test checkout. To go live, change the three values there and swap the key for a live one.
 3. Deploy to Cloudflare Workers:
    - In the Cloudflare dashboard open Workers & Pages, choose Create application, then GitHub, and pick this repository.
    - Name the Worker `ai-visibility-checker` (it must match `wrangler.jsonc`), leave the build command empty and keep the deploy command `npx wrangler deploy`.

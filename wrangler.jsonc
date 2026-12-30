@@ -8,6 +8,12 @@
   "assets": { "directory": "./public", "run_worker_first": ["/api/*", "/buy/*"] },
   "durable_objects": { "bindings": [{ "name": "USAGE_STORE", "class_name": "UsageStore" }] },
   "exports": { "UsageStore": { "type": "durable-object", "storage": "sqlite" } },
+  // Dodo Payments test products. Going live means changing all three and swapping the DODO_PAYMENTS_API_KEY secret.
+  "vars": {
+    "DODO_MODE": "test",
+    "DODO_REPORT_PRODUCT_ID": "pdt_0NvDgN6JP7GxB9BXZNvxg",
+    "DODO_WEEKLY_PRODUCT_ID": "pdt_0NvDgSzvIyJWN4KWp9uAH"
+  },
   // Keep variables that were added in the dashboard when a new version deploys.
   "keep_vars": true,
   "observability": { "enabled": true }

@@ -81,11 +81,12 @@ test('buy links open a Dodo checkout that asks for the business details',async()
   const realFetch=global.fetch,realError=console.error,calls=[];console.error=()=>{};
   let answer={ok:true,status:200,json:async()=>({checkout_url:'https://checkout.dodopayments.com/session/cks_1'})};
   global.fetch=async(url,o)=>{calls.push({url,key:o.headers.Authorization,body:JSON.parse(o.body)});return answer;};
-  const store=memoryStore(),get=path=>route({method:'GET',path,ip:'buy-ip',origin:'https://site.test'},{store}),to=async path=>(await get(path)).headers.Location;
+  const store=memoryStore(),get=(path,test)=>route({method:'GET',path,ip:'buy-ip',origin:'https://site.test',test},{store}),to=async(path,test)=>(await get(path,test)).headers.Location;
   try{
-    assert.equal(await to('/buy/audit'),'/closed');assert.equal(calls.length,0);
+    assert.equal(await to('/buy/audit',true),'/closed');assert.equal(calls.length,0);
     process.env.DODO_PAYMENTS_API_KEY='key';process.env.DODO_REPORT_PRODUCT_ID='pdt_r';process.env.DODO_WEEKLY_PRODUCT_ID='pdt_w';
-    assert.equal(await to('/buy/audit'),'https://checkout.dodopayments.com/session/cks_1');
+    assert.equal(await to('/buy/audit'),'/closed');assert.equal(calls.length,0);
+    assert.equal(await to('/buy/audit',true),'https://checkout.dodopayments.com/session/cks_1');
     assert.equal(calls[0].url,'https://test.dodopayments.com/checkouts');assert.equal(calls[0].key,'Bearer key');
     assert.deepEqual(calls[0].body.product_cart,[{product_id:'pdt_r',quantity:1}]);assert.equal(calls[0].body.return_url,'https://site.test/thanks');
     assert.deepEqual(calls[0].body.custom_fields.map(f=>f.key),['business','website','trade','town']);
